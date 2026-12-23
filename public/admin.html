@@ -60,8 +60,8 @@
   <div id="servers"></div>
   <section id="invite" hidden>
     <h2 data-t>Add the bot to a Discord server</h2>
-    <p data-t>Open this link yourself, or send it to someone with Manage Server permission there. Reload this page once the bot has joined.</p>
-    <div class="actions"><button class="quiet" id="copy" type="button" data-t>Copy invite link</button></div>
+    <p data-t>Invite it yourself, or send the link to someone with the Manage Server permission there. The server appears here when you come back to this page.</p>
+    <div class="actions"><a class="button" id="add" target="_blank" rel="noopener" data-t>Invite the bot</a> <button class="quiet" id="copy" type="button" data-t>Copy invite link</button></div>
   </section>
 </main>
 <footer><a href="/" data-t>Server status</a> <a href="/setup" data-t>Setup checks</a> <button class="link" id="lang" type="button"></button></footer>
@@ -152,7 +152,7 @@
       const changed = room.value !== (saved?.channelId ?? "") || role.value !== (saved?.roleId ?? "");
       use.textContent = !server.name
         ? t("The bot is no longer in this server")
-        : saved ? t("In use") : t("Not set up yet, so /pz does not work here");
+        : saved ? t("In use") : t("To use /pz here, choose a room and a role, then save");
       use.dataset.on = !!(server.name && saved);
       save.disabled = !changed || !room.value || !role.value;
       test.disabled = !saved || changed;
@@ -169,7 +169,10 @@
     room.onchange = role.onchange = () => { note.textContent = ""; update(); };
     save.onclick = () => {
       const next = { channelId: room.value, roleId: role.value };
-      run(save, "save", { id: server.id, ...next }, () => { saved = next; note.textContent = t("Saved"); });
+      run(save, "save", { id: server.id, ...next }, () => {
+        note.textContent = saved ? t("Saved") : t("Saved. Type /pz status in this Discord server to try it");
+        saved = next;
+      });
     };
     test.onclick = () => run(test, "test", { id: server.id }, () => { note.textContent = t("Sent. Look for the message in the room"); });
     remove.onclick = () => {
@@ -186,6 +189,24 @@
     return el;
   }
 
+  const rows = new Map(); // server ID -> its section
+  function list(servers) {
+    for (const server of servers) {
+      const old = rows.get(server.id);
+      const shown = old?.isConnected;
+      if (shown && old.dataset.joined === String(!!server.name)) continue; // keep choices that are not saved yet
+      const el = row(server);
+      el.dataset.joined = !!server.name;
+      if (shown) old.replaceWith(el);
+      else $("servers").append(el);
+      rows.set(server.id, el);
+    }
+    // Until the bot is in a server, inviting it is the first thing to do.
+    if (servers.length) $("servers").after($("invite"));
+    else $("game").before($("invite"));
+    $("add").classList.toggle("quiet", servers.length > 0);
+  }
+
   async function load() {
     const res = await fetch("/api/admin");
     if (res.status === 401) {
@@ -197,14 +218,17 @@
     const { invite, settings, servers } = await res.json();
     $("intro").textContent = servers.length
       ? t("Describe the game server, then choose a room and a role for each Discord server")
-      : t("The bot is not in any Discord server yet. Start with the invite link below");
-    game(settings);
-    $("servers").replaceChildren(...servers.map(row));
+      : t("The bot is not in any Discord server yet. Invite it first");
+    if ($("game").hidden) game(settings); // not again, it would undo typing
+    list(servers);
+    $("add").href = invite;
     $("invite").hidden = false;
     $("copy").onclick = () => copy($("copy"), invite);
   }
 
   load().catch(() => ($("intro").textContent = t("The settings did not load. Reload this page")));
+  // Back from inviting the bot: show the new server.
+  window.addEventListener("focus", () => !$("invite").hidden && load().catch(console.error));
 </script>
 </body>
 </html>

@@ -52,6 +52,8 @@ async function worker(t, bindings = ENV) {
     user: { id: "900", username: "ann" },
     memberships: {}, // server ID -> role IDs
     commands: [],
+    guilds: GUILDS, // where the bot is
+    refuseAddress: false,
     app: {
       id: "A",
       verify_key: ed.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("hex"),
@@ -94,6 +96,7 @@ async function worker(t, bindings = ENV) {
         }
         if (path.endsWith("/@original")) { w.edits.push((await req.json()).content); return Response.json({}); }
         if (path === "/applications/@me") {
+          if (req.method === "PATCH" && w.refuseAddress) return fail(400);
           if (req.method === "PATCH") Object.assign(w.app, await req.json());
           return Response.json(w.app);
         }
@@ -102,7 +105,7 @@ async function worker(t, bindings = ENV) {
           return Response.json(w.commands);
         }
         if (path === "/users/@me") return Response.json(w.user);
-        if (path === "/users/@me/guilds") return Response.json(Object.entries(GUILDS).map(([id, g]) => ({ id, name: g.name })));
+        if (path === "/users/@me/guilds") return Response.json(Object.entries(w.guilds).map(([id, g]) => ({ id, name: g.name })));
         const member = path.match(/^\/users\/@me\/guilds\/(\d+)\/member$/)?.[1];
         if (member) return w.memberships[member] ? Response.json({ roles: w.memberships[member], nick: "วี.x", user: w.user }) : fail(404);
         if (kind === "guilds" && GUILDS[id]?.[what]) return Response.json(GUILDS[id][what].map((id, position) => ({ id, name: "n" + id, position, type: 0 })));
@@ -133,8 +136,9 @@ async function worker(t, bindings = ENV) {
     const body = JSON.stringify({ type: 2, token: "tok", guild_id, member: { roles, user: { username: "ann" } }, data: { options: [{ name }] } });
     const headers = { "x-signature-timestamp": "1", "x-signature-ed25519": sign(null, Buffer.from("1" + body), ed.privateKey).toString("hex") };
     const res = await w.go("/discord", { method: "POST", headers, body: body + tamper });
-    await new Promise((r) => setTimeout(r, 300)); // the answer is sent after the response
-    return res.status === 200 ? res.json() : res.status;
+    const answer = res.status === 200 ? await res.json() : res.status; // read it now: a body left waiting can be garbage collected
+    await new Promise((r) => setTimeout(r, 300)); // the bot's message is sent after the response
+    return answer;
   };
   w.login = async (path = "/login") => {
     const first = await w.go(path);
@@ -318,10 +322,10 @@ test("a fresh install with no secrets lets nobody in", async (t) => {
 
 test("setup checks: from nothing to done, without ever showing a value", async (t) => {
   const w = await worker(t);
-  assert.deepEqual(await w.setup(), { bot: "ok", redirect: "missing", commands: "missing", secret: "ok", oci: "ok", watcher: "missing", rooms: "missing" });
-  assert.equal((await w.send("/api/setup/register", "", {}, "https://evil")).status, 403);
-  assert.equal((await w.send("/api/setup/register", "")).status, 200);
-  assert.equal(w.app.interactions_endpoint_url, `${ORIGIN}/discord`);
+  w.guilds = {};
+  const start = { bot: "ok", redirect: "missing", commands: "missing", secret: "ok", invited: "missing", admin: "missing", oci: "ok", watcher: "missing", rooms: "missing" };
+  assert.deepEqual(await w.setup(), start);
+  w.guilds = GUILDS;
   w.app.redirect_uris = [`${ORIGIN}/callback`];
   await w.beat(null);
   assert.equal((await w.setup()).watcher, "game");
@@ -331,13 +335,62 @@ test("setup checks: from nothing to done, without ever showing a value", async (
   const { to, cookie } = await w.login("/login?setup");
   assert.equal(to, "/setup");
   assert.equal(await w.setup(), 401); // from now on, admin only
-  assert.equal((await w.send("/api/setup/register", "")).status, 401);
   await w.allow("1", "11", "1");
   const res = await (await w.go("/api/setup", { headers: { cookie } })).text();
+  assert.equal(JSON.parse(res).user, "owner");
+  assert.match(JSON.parse(res).invite, /client_id=A&/);
   assert.deepEqual([...new Set(Object.values(JSON.parse(res).checks))], ["ok"]);
   for (const value of Object.values(ENV)) assert.ok(!res.includes(value));
   w.broken = { 11: 403 };
   assert.equal((await w.setup(cookie)).rooms, "blocked");
+});
+
+test("signing in as the admin connects /pz, and nobody else can", async (t) => {
+  const w = await worker(t);
+  await w.allow("1", "11", "1");
+  w.memberships = { 1: [] };
+  assert.equal((await w.login()).to, "/");
+  for (const [cookie, origin, status] of [["", ORIGIN, 401], [await w.as({ id: "900", server: "1", role: "1" }), ORIGIN, 403], [w.boss, "https://evil", 403]]) {
+    assert.equal((await w.send("/api/setup/register", cookie, {}, origin)).status, status);
+  }
+  assert.deepEqual([w.commands, w.app.interactions_endpoint_url], [[], null]);
+  w.user = { id: "100", username: "owner" };
+  await w.login("/login?setup");
+  assert.deepEqual([w.commands.map((c) => c.name), w.app.interactions_endpoint_url], [["pz"], `${ORIGIN}/discord`]);
+});
+
+test("nobody can connect /pz before the admin has signed in", async (t) => {
+  const w = await worker(t);
+  assert.equal((await w.send("/api/setup/register", "")).status, 401);
+  assert.deepEqual(w.commands, []);
+});
+
+test("signing in leaves an application in use alone, until the admin presses the button", async (t) => {
+  for (const inUse of [{ url: "https://old.test/discord", commands: [{ name: "pz" }] }, { url: null, commands: [{ name: "play" }] }]) {
+    const w = await worker(t);
+    w.user = { id: "100", username: "owner" };
+    w.app.interactions_endpoint_url = inUse.url;
+    w.commands = [...inUse.commands];
+    const { to, cookie } = await w.login("/login?setup");
+    assert.equal(to, "/setup");
+    assert.deepEqual([w.commands, w.app.interactions_endpoint_url], [inUse.commands, inUse.url]);
+    assert.equal((await w.setup(cookie)).commands, "taken");
+    assert.equal((await w.send("/api/setup/register", cookie)).status, 200);
+    assert.equal((await w.setup(cookie)).commands, "ok");
+  }
+});
+
+test("signing in works when Discord refuses the address, and the button tries again", async (t) => {
+  const w = await worker(t);
+  w.user = { id: "100", username: "owner" };
+  w.refuseAddress = true;
+  const { to, cookie } = await w.login("/login?setup");
+  assert.equal(to, "/setup");
+  assert.equal((await w.setup(cookie)).commands, "failed");
+  assert.equal((await w.send("/api/setup/register", cookie)).status, 502);
+  w.refuseAddress = false;
+  assert.equal((await w.send("/api/setup/register", cookie)).status, 200);
+  assert.equal((await w.setup(cookie)).commands, "ok");
 });
 
 test("setup checks: name the problem", async (t) => {

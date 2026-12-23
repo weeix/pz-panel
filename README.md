@@ -32,9 +32,9 @@ Other clouds and other games are not supported.
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/weeix/pz-panel)
 
-2. Open the address of your new Worker, such as `https://pz-panel.your-name.workers.dev`. It shows a guide with five steps and tests each one for you.
+2. Open the address of your new Worker, such as `https://pz-panel.your-name.workers.dev`. It shows a guide with four steps and tests each one for you.
 
-Finish the guide in one go. Until you sign in as the admin in step 5, anyone who finds the address can see which steps are done, though never the values you saved.
+Finish step 1 in one go. Until you sign in at the end of it, anyone who finds the address can see which steps are done, though never the values you saved.
 
 <details>
 <summary>Install from a terminal instead</summary>
@@ -90,7 +90,7 @@ When the game does not answer, the panel treats the player count as unknown, not
 
 ## Change the address
 
-To use your own domain, add it to the Worker in Cloudflare under **Settings**, **Domains & Routes**. Then open `/setup` at the new address, add the new redirect from step 1, run the command from step 3 again, and press **Register /pz**.
+To use your own domain, add it to the Worker in Cloudflare under **Settings**, **Domains & Routes**. Then open `/setup` at the new address, add the new redirect from step 1, sign in, and press **Connect /pz to this panel**. Run the command from step 3 again.
 
 ## Update
 

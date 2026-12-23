@@ -26,6 +26,9 @@ export async function getApp(env) {
   return app;
 }
 
+// View Channels and Send Messages are all the bot needs.
+export const inviteUrl = (appId) => `https://discord.com/oauth2/authorize?client_id=${appId}&scope=bot+applications.commands&permissions=3072`;
+
 export const post = (env, channelId, content) =>
   asBot(env, `/channels/${channelId}/messages`, asJson("POST", { content, allowed_mentions: { parse: [] } }));
 

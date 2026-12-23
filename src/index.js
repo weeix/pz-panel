@@ -4,7 +4,7 @@ import { vmState, startVm, stopVm } from "./oci.js";
 import { allowed, sameSecret, seal, unseal, verifyDiscord } from "./auth.js";
 import { asJson, broadcast, discord, getApp, unreachable } from "./discord.js";
 import { admin } from "./admin.js";
-import { setup } from "./setup.js";
+import { connect, setup } from "./setup.js";
 import { TEXT, joinAt } from "./text.js";
 
 const DAY = 86_400_000;
@@ -189,7 +189,11 @@ async function callback(request, url, env, panel) {
     const isAdmin = user.id === app.ownerId;
     const access = await findAccess(await panel.servers(), asUser);
     if (!access && !isAdmin) return Response.redirect(`${url.origin}/?error=role`, 302);
-    if (isAdmin) await panel.claim();
+    if (isAdmin) {
+      await panel.claim();
+      // Signing in must work even when this does not; the setup page then offers to try again.
+      await connect(env, url.origin).catch(console.error);
+    }
     const session = await seal(
       {
         id: user.id,
@@ -247,13 +251,13 @@ export default {
 
     const user = await currentUser(request, env, panel);
     // Until the admin has signed in once, anyone with the address can run the setup checks.
-    const open = url.pathname.startsWith("/api/setup") && !(await panel.claimed());
+    const open = route === "GET /api/setup" && !(await panel.claimed());
     if (!user && !open) return Response.json({ error: "login" }, { status: 401 });
 
     if (route === "GET /api/status") return Response.json({ user: user.name, admin: user.admin, ...(await panel.status()) });
     if (route === "POST /api/start") return Response.json({ message: await panel.start(user.name, url.searchParams.get("lang")) });
     if (!open && !user.admin) return Response.json({ error: "admin" }, { status: 403 });
-    if (url.pathname.startsWith("/api/setup")) return setup(route, url, env, panel);
+    if (url.pathname.startsWith("/api/setup")) return setup(route, url, env, panel, user);
     if (url.pathname.startsWith("/api/admin")) return admin(route, request, env, panel);
     return new Response("not found", { status: 404 });
   },

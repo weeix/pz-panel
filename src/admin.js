@@ -1,4 +1,4 @@
-import { asBot, getApp, post, unreachable } from "./discord.js";
+import { asBot, getApp, inviteUrl, post, unreachable } from "./discord.js";
 import { TEXT } from "./text.js";
 
 const byPosition = (a, b) => a.position - b.position;
@@ -39,7 +39,7 @@ const validSettings = ({ name, host, port, lang, autoStop }) =>
 
 export async function admin(route, request, env, panel) {
   if (route === "GET /api/admin") {
-    const invite = `https://discord.com/oauth2/authorize?client_id=${(await getApp(env)).id}&scope=bot+applications.commands&permissions=3072`;
+    const invite = inviteUrl((await getApp(env)).id);
     return Response.json({ invite, settings: await panel.settings(), servers: await list(env, await panel.servers()) });
   }
   const { id, channelId, roleId, ...body } = await request.json();

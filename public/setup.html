@@ -15,7 +15,7 @@
   .where { margin-top: 1rem; padding: .75rem 1rem; border-radius: 6px; background: var(--quiet); }
   .where p { margin: 0; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
-  .bar p { margin: 0; }
+  .bar p { flex: 1 1 16rem; margin: 0; color: var(--sign); font-weight: 600; font-size: 1.125rem; white-space: pre-line; }
 
   /* Each step is a mile marker. It lights up when its checks pass. */
   details { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--field); }
@@ -35,7 +35,7 @@
     font: 800 1.35rem/1.2 Overpass, sans-serif;
   }
   details[data-lit="true"] .mile { background: var(--sign); box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 3.5px #fff; }
-  details[data-lit="true"] summary > :nth-child(2)::after { content: " ✓"; color: var(--sign); }
+  details[data-lit="true"] summary > :nth-child(2)::after { content: "\a0✓"; color: var(--sign); }
   .body { padding-left: 3.4rem; }
   @media (max-width: 30rem) { .body { padding-left: 0; } }
   ol { margin: .5rem 0 0; padding-left: 1.4rem; }
@@ -48,6 +48,7 @@
   li button.name { display: inline; margin: 0; box-shadow: inset 0 0 0 1px var(--edge); }
   button.name::after { content: " ⧉"; }
   .checks { margin: 1rem 0 0; padding: .6rem .9rem .7rem; border-radius: 6px; background: var(--quiet); list-style: none; }
+  .checks:empty { display: none; }
   .checks li { margin-top: .35rem; padding-left: 1.6rem; text-indent: -1.6rem; }
   .checks li::before { content: "○"; display: inline-block; width: 1.6rem; text-indent: 0; }
   .checks li[data-s="ok"] { color: var(--sign); font-weight: 600; }
@@ -59,15 +60,15 @@
 <body>
 <main>
   <h1 data-t>Set up your panel</h1>
-  <p data-t>Five steps. This page tests each one against the real services, and never shows the values you saved.</p>
+  <p data-t>Four steps. This page tests each one against the real services, and never shows the values you saved.</p>
+  <div class="bar"><p id="progress" role="status"></p><button class="quiet" id="check" type="button" data-t>Check again</button></div>
   <div class="where">
     <p data-t>Save every value in Cloudflare: <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages</a>, your Worker, <b>Settings</b>, <b>Variables and Secrets</b>, <b>Add</b>. Use the type <b>Secret</b> and the exact name shown here, then press <b>Deploy</b>.</p>
   </div>
-  <div class="bar"><button class="quiet" id="check" type="button" data-t>Check again</button><p id="progress" role="status"></p></div>
   <a class="button" id="login" href="/login?setup" hidden style="margin-top:1rem" data-t>Sign in with Discord</a>
 
-  <details data-checks="bot secret redirect">
-    <summary><span class="mile">1</span><span data-t>Create the Discord bot</span></summary>
+  <details data-checks="bot secret redirect admin commands">
+    <summary><span class="mile">1</span><span data-t>Create the Discord bot and sign in</span></summary>
     <div class="body">
       <ol>
         <li data-t>In the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a>, create a new application. Do not reuse one that already runs another bot. The account that owns it becomes the panel's admin.</li>
@@ -75,15 +76,18 @@
           <div class="copyable"><code id="redirect"></code><button class="quiet" type="button" data-copy="redirect" data-t>Copy</button></div></li>
         <li data-t>On the same page, reset the client secret. Save it in Cloudflare as <button class="name" type="button">DISCORD_CLIENT_SECRET</button>.</li>
         <li data-t>On the <b>Bot</b> page, reset the token. Save it in Cloudflare as <button class="name" type="button">DISCORD_BOT_TOKEN</button>.</li>
+        <li><span data-t>Sign in with the Discord account that owns the application. This adds <code>/pz</code> to the bot. From then on, only that account can see the checks on this page.</span>
+          <a class="button" id="signin" aria-disabled="true" data-t>Sign in with Discord</a></li>
       </ol>
       <ul class="checks"></ul>
+      <button id="connect" type="button" hidden data-t>Connect /pz to this panel</button>
     </div>
   </details>
 
   <details data-checks="oci">
     <summary><span class="mile">2</span><span data-t>Let the panel start your VM</span></summary>
     <div class="body">
-      <p data-t>Oracle bills a paid VM for every hour it is on, and everyone you allow in step 5 can start it. Set a budget alert in Oracle Cloud if that worries you.</p>
+      <p data-t>Oracle bills a paid VM for every hour it is on, and everyone you allow in step 4 can start it. Set a budget alert in Oracle Cloud if that worries you.</p>
       <ol>
         <li><span data-t>Create a key pair. It is made in this browser and is not sent to the panel. Keep this tab open until you finish this step.</span>
           <button id="keys" type="button" data-t>Create a key pair</button></li>
@@ -113,22 +117,14 @@
     </div>
   </details>
 
-  <details data-checks="commands">
-    <summary><span class="mile">4</span><span data-t>Connect the /pz command</span></summary>
-    <div class="body">
-      <p data-t>Finish step 1 first. This adds <code>/pz</code> to your bot and tells Discord where the panel is.</p>
-      <button id="register" type="button" data-t>Register /pz</button>
-      <ul class="checks"></ul>
-    </div>
-  </details>
-
-  <details data-checks="rooms">
-    <summary><span class="mile">5</span><span data-t>Sign in and choose a room</span></summary>
+  <details data-checks="invited rooms">
+    <summary><span class="mile">4</span><span data-t>Invite the bot and choose a room</span></summary>
     <div class="body">
       <ol>
-        <li><span data-t>Sign in with the Discord account that owns the application. After that, only that account can see the checks on this page.</span>
-          <a class="button" href="/login?setup" data-t>Sign in with Discord</a></li>
-        <li data-t>Open <a href="/admin">Panel settings</a>. Enter the server's name and address, invite the bot, then choose a room and a role.</li>
+        <li><span data-t>Invite the bot to your Discord server. You need the Manage Server permission there.</span>
+          <a class="button" id="invite" target="_blank" rel="noopener" aria-disabled="true" data-t>Invite the bot</a></li>
+        <li><span data-t>In Panel settings, enter the game server's name and address. Then choose a room and a role for your Discord server.</span>
+          <a class="button" href="/admin" data-t>Open Panel settings</a></li>
       </ol>
       <ul class="checks"></ul>
     </div>
@@ -171,7 +167,14 @@
       old: t("The watcher has been silent for more than 5 minutes. That is normal while the VM is off"),
       game: t("The watcher works, but the game does not answer. It may still be loading, or use another port"),
     },
-    commands: { ok: t("Discord has /pz and the panel's address"), missing: t("/pz is not registered yet") },
+    admin: { ok: t("You are signed in as the admin"), missing: t("You have not signed in yet") },
+    commands: {
+      ok: t("/pz is connected to this panel"),
+      missing: t("/pz is connected when you sign in"),
+      failed: t("Discord did not connect /pz. Wait a minute, then press the button below"),
+      taken: t("This application already works with another address or another bot. If that is this panel's old address, sign in and press the button below. If not, create a new application, because the other bot's commands would stop working"),
+    },
+    invited: { ok: t("The bot is in a Discord server"), missing: t("The bot is not in any Discord server yet") },
     rooms: {
       ok: t("The bot can see every room you chose"),
       missing: t("No room is chosen yet"),
@@ -179,9 +182,16 @@
     },
   };
   const steps = [...document.querySelectorAll("details")];
-  let first = true;
+  let next; // the first step that is not done
 
-  function show({ checks, seenAt }) {
+  // A link without an address cannot be pressed.
+  function link(id, href) {
+    if (href) $(id).href = href;
+    else $(id).removeAttribute("href");
+    $(id).setAttribute("aria-disabled", !href);
+  }
+
+  function show({ checks, user, invite, seenAt }) {
     for (const step of steps) {
       const names = step.dataset.checks.split(" ");
       step.dataset.lit = names.every((n) => checks[n] === "ok");
@@ -194,11 +204,21 @@
         return li;
       }));
     }
-    $("register").disabled = checks.bot !== "ok";
+    link("signin", ["bot", "secret", "redirect"].every((n) => checks[n] === "ok") && "/login?setup");
+    $("signin").hidden = !!user;
+    $("connect").hidden = !user || !["failed", "taken"].includes(checks.commands);
+    link("invite", invite);
+    if (checks.oci === "ok") window.onbeforeunload = null; // the key pair is saved, so the tab may close
     const left = steps.filter((s) => s.dataset.lit !== "true");
-    $("progress").textContent = left.length ? t("{0} of 5 steps done", 5 - left.length) : t("Everything works. Type /pz status in Discord to try it");
-    if (first && left[0]) left[0].open = true;
-    first = false;
+    if (left[0] && left[0] !== next) left[0].open = true;
+    next = left[0];
+    $("progress").textContent = next
+      ? [
+          user && t("Signed in as {0}", user),
+          t("{0} of 4 steps done", 4 - left.length),
+          t("Next: {0}", [...next.querySelector("summary").children].map((e) => e.textContent).join(". ")),
+        ].filter(Boolean).join("\n")
+      : t("Everything works. Type /pz status in Discord to try it");
   }
 
   async function check() {
@@ -207,7 +227,10 @@
     try {
       const res = await fetch("/api/setup");
       $("login").hidden = res.status !== 401;
-      if (res.status === 401) $("progress").textContent = t("This panel is set up. Sign in as the admin to see the checks");
+      if (res.status === 401) {
+        link("signin", "/login?setup");
+        $("progress").textContent = t("This panel has an admin. Sign in with that account to see the checks");
+      }
       else if (res.status === 403) $("progress").textContent = t("Only the admin can see the checks");
       else if (!res.ok) throw new Error(res.status);
       else show(await res.json());
@@ -222,6 +245,8 @@
   for (const b of document.querySelectorAll("[data-copy]")) b.onclick = () => copy(b, $(b.dataset.copy).textContent);
   for (const b of document.querySelectorAll(".name")) b.onclick = () => copy(b, b.textContent);
   $("check").onclick = check;
+  // Back from Cloudflare, Oracle or Discord: something may be done now.
+  window.addEventListener("focus", () => next && !$("check").disabled && check());
 
   $("keys").onclick = async () => {
     const algorithm = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
@@ -232,8 +257,7 @@
     $("private").onclick = () => copy($("private"), privateKey);
     $("public").onclick = () => copy($("public"), publicKey);
     $("private").disabled = $("public").disabled = false;
-    $("oracle").href = `https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=${STACK}&zipUrlVariables=${encodeURIComponent(JSON.stringify({ public_key: publicKey }))}`;
-    $("oracle").removeAttribute("aria-disabled");
+    link("oracle", `https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=${STACK}&zipUrlVariables=${encodeURIComponent(JSON.stringify({ public_key: publicKey }))}`);
     $("keys").textContent = t("Key pair created");
     $("keys").disabled = true; // a second pair would not match a half that is already saved
     window.onbeforeunload = (e) => e.preventDefault();
@@ -245,11 +269,12 @@
     copy($("token"), token);
   };
 
-  $("register").onclick = async () => {
-    $("register").disabled = true;
+  $("connect").onclick = async () => {
+    $("connect").disabled = true;
     const ok = await fetch("/api/setup/register", { method: "POST" }).then((r) => r.ok, () => false);
-    await check(); // also enables the button again
-    if (!ok) $("progress").textContent = t("Discord did not accept that. Check step 1, wait a minute and try again");
+    await check();
+    $("connect").disabled = false;
+    if (!ok) $("progress").textContent = t("Discord did not accept that. Wait a minute and try again");
   };
 
   const ERRORS = {
