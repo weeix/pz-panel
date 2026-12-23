@@ -32,6 +32,8 @@
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/weeix/pz-panel)
 
+   ถ้า Cloudflare ให้เชื่อม GitHub หรือ GitLab ก่อน เชื่อมเสร็จแล้วให้กดปุ่มนี้อีกครั้ง ฟอร์มที่ถูกต้องจะให้ตั้งชื่อ repository ใหม่ ถ้าเจอรายชื่อ repository เดิมแปลว่าผิดหน้า เลือกให้ repository ใหม่เป็น private ได้
+
 2. เปิดที่อยู่ของ Worker ที่ได้ เช่น `https://pz-panel.your-name.workers.dev` จะพบคู่มือสี่ขั้นที่ทดสอบแต่ละขั้นให้ กดเปลี่ยนเป็นภาษาไทยได้ที่ท้ายหน้า
 
 ควรทำขั้นที่ 1 ให้จบในรอบเดียว ก่อนที่คุณจะเข้าสู่ระบบตอนท้ายขั้นนั้น ใครที่รู้ที่อยู่ก็ดูได้ว่าทำขั้นไหนเสร็จแล้ว แต่ไม่เห็นค่าที่บันทึกไว้

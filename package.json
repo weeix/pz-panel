@@ -1,6 +1,6 @@
 {
   "name": "pz-panel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Start a Project Zomboid server on Oracle Cloud from Discord or a web page, and hear when nobody is playing",
   "license": "MIT",

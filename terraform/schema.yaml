@@ -13,7 +13,6 @@ variableGroups:
   - title: Panel user
     variables:
       - public_key
-      - email
       - name
   - title: Filled in by Oracle
     visible: false
@@ -38,15 +37,10 @@ variables:
     title: Public key
     description: Copy it from step 2 of the panel's setup page
     required: true
-  email:
-    type: string
-    title: Email
-    description: For the new Oracle user. It must not belong to another user in this tenancy; name+pz@example.com style addresses work
-    required: true
   name:
     type: string
-    title: Name
-    description: For the user, group and policy
+    title: Name of the new Oracle user
+    description: Also used for its group and policy. Change it only if this name is already in use
     required: true
   tenancy_ocid:
     type: string

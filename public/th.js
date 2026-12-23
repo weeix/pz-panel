@@ -97,8 +97,8 @@ const TH = {
   "Key pair created": "สร้างคู่กุญแจแล้ว",
   "Save the private key in Cloudflare as <button class=\"name\" type=\"button\">OCI_KEY</button>.": "บันทึกกุญแจลับใน Cloudflare ชื่อ <button class=\"name\" type=\"button\">OCI_KEY</button>",
   "Copy private key": "คัดลอกกุญแจลับ",
-  "Open Oracle Cloud in your VM's region. Choose the VM, enter an email address, and create the stack. If the public key field is empty, paste the public key.":
-    "เปิด Oracle Cloud ใน region ที่ VM อยู่ เลือก VM ใส่อีเมล แล้วสร้าง stack ถ้าช่อง public key ว่าง ให้วางกุญแจสาธารณะ",
+  "Open Oracle Cloud in your VM's region. Choose the VM, turn on <b>Run apply</b>, and create the stack. If the public key field is empty, paste the public key.":
+    "เปิด Oracle Cloud ใน region ที่ VM อยู่ เลือก VM เปิด <b>Run apply</b> แล้วสร้าง stack ถ้าช่อง public key ว่าง ให้วางกุญแจสาธารณะ",
   "Deploy to Oracle Cloud": "Deploy to Oracle Cloud",
   "Copy public key": "คัดลอกกุญแจสาธารณะ",
   "When the job has succeeded, open its <b>Outputs</b>. Save the value of <button class=\"name\" type=\"button\">OCI_ACCESS</button> in Cloudflare under the same name.":

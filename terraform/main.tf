@@ -36,14 +36,9 @@ variable "public_key" {
   description = "Public key from the panel's setup page, with or without its BEGIN and END lines"
 }
 
-variable "email" {
-  type        = string
-  description = "Email address for the new Oracle user. It must not belong to another user in the tenancy"
-}
-
 variable "name" {
   type        = string
-  description = "Name for the user, group and policy"
+  description = "Name for the new Oracle user, group and policy. It must not be in use yet"
   default     = "pz-panel"
 }
 
@@ -66,7 +61,8 @@ resource "oci_identity_user" "panel" {
   compartment_id = var.tenancy_ocid
   name           = var.name
   description    = "pz-panel: see and power one VM"
-  email          = var.email
+  # Oracle wants an address that no other user in the tenancy has. Nobody reads this one, and the panel never needs it.
+  email = "${var.name}@example.com"
 }
 
 resource "oci_identity_group" "panel" {

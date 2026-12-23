@@ -32,6 +32,8 @@ Other clouds and other games are not supported.
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/weeix/pz-panel)
 
+   If Cloudflare asks you to connect GitHub or GitLab first, press the button again afterwards. The right form lets you name a new repository; a list of your existing ones is the wrong page. Making the new repository private is fine.
+
 2. Open the address of your new Worker, such as `https://pz-panel.your-name.workers.dev`. It shows a guide with four steps and tests each one for you.
 
 Finish step 1 in one go. Until you sign in at the end of it, anyone who finds the address can see which steps are done, though never the values you saved.
