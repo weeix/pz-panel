@@ -5,6 +5,8 @@ set -euo pipefail
 
 main() {
   local panel=${1:?"give the panel address, for example https://pz-panel.example.workers.dev"} port=${2:-16261} old="" token f
+  # The token and the script that runs on this VM both travel over this address.
+  [[ $panel == https://* ]] || { echo "The panel address must start with https://" >&2; exit 1; }
   [ "$(id -u)" = 0 ] || { echo "Run this with sudo." >&2; exit 1; }
   for f in systemctl python3 curl; do
     command -v "$f" >/dev/null || { echo "This needs $f, which is not installed." >&2; exit 1; }

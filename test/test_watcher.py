@@ -64,5 +64,11 @@ class Watcher(unittest.TestCase):
         self.assertEqual(report(port)[1], {"players": None, "max": None})
 
 
+class Installer(unittest.TestCase):
+    def test_refuses_to_send_the_token_over_http(self):
+        run = subprocess.run(["bash", str(WATCHER.with_name("install.sh")), "http://panel.test"], capture_output=True, text=True, timeout=30)
+        self.assertEqual((run.returncode, run.stderr), (1, "The panel address must start with https://\n"))
+
+
 if __name__ == "__main__":
     unittest.main()

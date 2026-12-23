@@ -8,3 +8,13 @@ Type=oneshot
 DynamicUser=yes
 EnvironmentFile=/etc/pz-watch.env
 ExecStart=/usr/bin/python3 /usr/local/lib/pz-watch.py
+TimeoutStartSec=60
+# It only needs the network, so take everything else away.
+CapabilityBoundingSet=
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
