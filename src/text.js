@@ -49,3 +49,6 @@ export const TEXT = {
 };
 
 export const joinAt = (s) => (s.host ? TEXT[s.lang].join(s) : "");
+
+// People choose their own names. Escaping the punctuation stops Discord from showing links or formatting.
+export const plain = (name) => name.replace(/[!-/:-@[-`{-~]/g, "\\$&");

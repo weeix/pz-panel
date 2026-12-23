@@ -13,11 +13,17 @@ async function choices(env, id) {
   };
 }
 
+// Anyone can invite a public bot, and each server costs two of the 50 requests that Cloudflare's free plan allows.
+// shortcut: servers in use come first and only 20 are shown, add paging if someone needs more.
+const SHOWN = 20;
+
 async function list(env, saved) {
   const guilds = await asBot(env, "/users/@me/guilds");
   const left = Object.keys(saved).filter((id) => !guilds.some((g) => g.id === id));
+  const shown = guilds.toSorted((a, b) => (b.id in saved) - (a.id in saved)).slice(0, SHOWN);
+  const none = (e) => (console.error(e), { channels: [], roles: [] });
   return Promise.all([
-    ...guilds.map(async ({ id, name }) => ({ id, name, ...(await choices(env, id)), ...saved[id] })),
+    ...shown.map(async ({ id, name }) => ({ id, name, ...(await choices(env, id).catch(none)), ...saved[id] })),
     ...left.map((id) => ({ id, name: null, ...saved[id] })),
   ]);
 }

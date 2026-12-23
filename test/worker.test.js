@@ -54,6 +54,7 @@ async function worker(t, bindings = ENV) {
     commands: [],
     guilds: GUILDS, // where the bot is
     refuseAddress: false,
+    discordCalls: 0,
     app: {
       id: "A",
       verify_key: ed.publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("hex"),
@@ -88,6 +89,7 @@ async function worker(t, bindings = ENV) {
         }
         const auth = req.headers.get("authorization");
         if (auth?.startsWith("Bot ") && auth !== "Bot bot-token-value") return fail(401);
+        w.discordCalls++;
         const [, kind, id, what] = path.split("/");
         if (kind === "channels") {
           if (w.broken[id]) return fail(w.broken[id]);
@@ -108,6 +110,7 @@ async function worker(t, bindings = ENV) {
         if (path === "/users/@me/guilds") return Response.json(Object.entries(w.guilds).map(([id, g]) => ({ id, name: g.name })));
         const member = path.match(/^\/users\/@me\/guilds\/(\d+)\/member$/)?.[1];
         if (member) return w.memberships[member] ? Response.json({ roles: w.memberships[member], nick: "วี.x", user: w.user }) : fail(404);
+        if (kind === "guilds" && what === "members") return w.memberships[id] ? Response.json({ roles: w.memberships[id] }) : fail(404);
         if (kind === "guilds" && GUILDS[id]?.[what]) return Response.json(GUILDS[id][what].map((id, position) => ({ id, name: "n" + id, position, type: 0 })));
         return fail(500);
       },
@@ -116,9 +119,9 @@ async function worker(t, bindings = ENV) {
   t.after(() => mf.dispose());
 
   w.go = (path, init = {}) => mf.dispatchFetch(ORIGIN + path, { redirect: "manual", ...init });
-  w.beat = (players, token = "watch-token-value") =>
-    w.go("/api/heartbeat", { method: "POST", headers: { authorization: "Bearer " + token }, body: JSON.stringify({ players, max: 8 }) });
-  w.as = async (who) => "session=" + (await seal({ exp: Date.now() + MIN, ...who }, KEY));
+  w.beat = (players, token = "watch-token-value", max = 8) =>
+    w.go("/api/heartbeat", { method: "POST", headers: { authorization: "Bearer " + token }, body: JSON.stringify({ players, max }) });
+  w.as = async (who) => "__Host-session=" + (await seal({ exp: Date.now() + MIN, ...who }, KEY));
   w.boss = await w.as({ id: "100", admin: true });
   w.send = (path, cookie, body = {}, origin = ORIGIN) => w.go(path, { method: "POST", headers: { cookie, origin }, body: JSON.stringify(body) });
   w.allow = async (id, channelId, roleId) => assert.equal((await w.send("/api/admin/save", w.boss, { id, channelId, roleId })).status, 200);
@@ -152,7 +155,22 @@ async function worker(t, bindings = ENV) {
 test("heartbeat: auth and validation", async (t) => {
   const w = await worker(t);
   assert.equal((await w.beat(0, "wrong")).status, 401);
-  assert.equal((await w.beat("0")).status, 400);
+  for (const bad of ["0", -1, 256, 1.5]) assert.equal((await w.beat(bad)).status, 400, `players ${bad}`);
+  for (const bad of ["8 [x](https://evil.test)", -1, {}]) assert.equal((await w.beat(0, undefined, bad)).status, 400, `max ${bad}`);
+  assert.equal((await w.beat(null, undefined, null)).status, 200); // what the watcher sends when the game does not answer
+});
+
+test("a server that strangers added the bot to cannot break the settings page", async (t) => {
+  const w = await worker(t);
+  await w.allow("2", "21", "22");
+  // Discord fails for the strangers' servers, and there are more of them than Cloudflare's 50 requests can cover.
+  w.guilds = { ...Object.fromEntries(Array.from({ length: 60 }, (_, i) => [1000 + i, { name: "Stranger" }])), ...GUILDS };
+  w.discordCalls = 0;
+  const res = await w.go("/api/admin", { headers: { cookie: w.boss } });
+  assert.equal(res.status, 200);
+  const { servers } = await res.json();
+  assert.deepEqual([servers[0].name, servers[0].channelId, servers[0].channels.length], ["Two", "21", 1]);
+  assert.ok(w.discordCalls <= 50, `${w.discordCalls} requests`);
 });
 
 test("notices reach every server; one broken room does not stop the others", async (t) => {
@@ -204,12 +222,15 @@ test("web login: any allowed server, and access ends when its settings change", 
 
 test("web login: bad state and old or forged sessions are refused", async (t) => {
   const w = await worker(t);
-  assert.match((await w.go("/callback?code=c&state=x", { headers: { cookie: "oauth=y" } })).headers.get("location"), /error=login/);
+  assert.match((await w.go("/callback?code=c&state=x", { headers: { cookie: "__Host-oauth=y" } })).headers.get("location"), /error=login/);
+  // Another site on the same domain can set "oauth" here, but browsers do not let it set "__Host-oauth".
+  w.user = { id: "100", username: "owner" };
+  assert.equal((await w.go("/callback?code=c&state=x./evil", { headers: { cookie: "oauth=x./evil" } })).headers.get("location"), `${ORIGIN}/?error=login`);
   assert.equal((await w.go("/api/status")).status, 401);
   for (const who of [{ name: "old format" }, { id: "900" }, { id: "900", server: "9" }]) {
     assert.equal((await w.go("/api/status", { headers: { cookie: await w.as(who) } })).status, 401);
   }
-  const forged = "session=" + (await seal({ id: "900", admin: true, exp: Date.now() + MIN }, "session:undefined"));
+  const forged = "__Host-session=" + (await seal({ id: "900", admin: true, exp: Date.now() + MIN }, "session:undefined"));
   assert.equal((await w.go("/api/admin", { headers: { cookie: forged } })).status, 401);
 });
 
@@ -265,6 +286,7 @@ test("settings: validated, shown on the site, and used by the bot", async (t) =>
 test("start: only from STOPPED, and Discord trouble does not hide success", async (t) => {
   const w = await worker(t);
   await w.allow("1", "11", "1");
+  w.memberships = { 1: [] };
   const member = await w.as({ id: "900", name: "ann", server: "1", role: "1" });
   assert.equal((await w.send("/api/start", member, {}, "https://evil")).status, 403);
   await w.send("/api/start", member);
@@ -274,6 +296,29 @@ test("start: only from STOPPED, and Discord trouble does not hide success", asyn
   assert.match((await (await w.send("/api/start?lang=th", member)).json()).message, /กำลังเปิด/);
   await w.slash("start", "1", []);
   assert.deepEqual(w.ociActions, ["?action=START"]);
+});
+
+test("start: leaving the server or losing the role counts at once, not when the session ends", async (t) => {
+  const w = await worker(t);
+  await w.allow("1", "11", "12");
+  w.vm = "STOPPED";
+  const member = await w.as({ id: "900", name: "ann", server: "1", role: "12" });
+  for (const memberships of [{}, { 1: ["99"] }]) {
+    w.memberships = memberships;
+    assert.equal((await w.send("/api/start", member)).status, 403);
+  }
+  assert.deepEqual(w.ociActions, []);
+  w.memberships = { 1: ["12"] };
+  assert.equal((await w.send("/api/start", member)).status, 200);
+  assert.deepEqual(w.ociActions, ["?action=START"]);
+});
+
+test("start: a nickname cannot make the bot post a link", async (t) => {
+  const w = await worker(t);
+  await w.allow("1", "11", "1");
+  w.vm = "STOPPED";
+  await w.send("/api/start", await w.as({ id: "100", admin: true, name: "[free](https://evil.test) วี_x" }));
+  assert.match(w.posts[0][1], /^🟡 \\\[free\\\]\\\(https\\:\\\/\\\/evil\\\.test\\\) วี\\_x is starting/);
 });
 
 test("an empty server is only reported, unless the admin turned shutdown on", async (t) => {
@@ -313,7 +358,7 @@ test("a fresh install with no secrets lets nobody in", async (t) => {
   for (const token of ["undefined", ""]) assert.equal((await w.beat(0, token)).status, 401);
   assert.equal(await w.slash("start", "1", []), 401);
   assert.equal((await w.go("/login")).headers.get("location"), `${ORIGIN}/setup`);
-  const forged = "session=" + (await seal({ id: "1", admin: true, exp: Date.now() + MIN }, "session:undefined"));
+  const forged = "__Host-session=" + (await seal({ id: "1", admin: true, exp: Date.now() + MIN }, "session:undefined"));
   assert.equal((await w.go("/api/admin", { headers: { cookie: forged } })).status, 401);
   assert.equal((await w.send("/api/start", forged)).status, 401);
   assert.match(await (await w.go("/site.js")).text(), /"claimed":false/);
