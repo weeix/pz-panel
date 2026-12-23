@@ -2,10 +2,10 @@ import { DurableObject } from "cloudflare:workers";
 import { step, SILENT_MS } from "./idle.js";
 import { vmState, startVm, stopVm } from "./oci.js";
 import { allowed, sameSecret, seal, unseal, verifyDiscord } from "./auth.js";
-import { asJson, broadcast, discord, getApp, unreachable } from "./discord.js";
+import { asBot, asJson, broadcast, discord, getApp, unreachable } from "./discord.js";
 import { admin } from "./admin.js";
 import { connect, setup } from "./setup.js";
-import { TEXT, joinAt } from "./text.js";
+import { TEXT, joinAt, plain } from "./text.js";
 
 const DAY = 86_400_000;
 const DEFAULTS = { name: "Project Zomboid", host: "", port: 16261, lang: "en", autoStop: false };
@@ -100,7 +100,7 @@ export class Panel extends DurableObject {
     await startVm(this.env);
     this.vm = undefined;
     // The VM is already starting, so a failed announcement must not look like a failed start.
-    await this.notify(TEXT[settings.lang].started(who)).catch(console.error);
+    await this.notify(TEXT[settings.lang].started(plain(who))).catch(console.error);
     return text.starting;
   }
 }
@@ -135,8 +135,9 @@ async function interaction(request, env, ctx, panel) {
   return Response.json({ type: 5, data: { flags: 64 } }); // Discord wants an answer within 3 seconds
 }
 
-const cookie = (request, name) => request.headers.get("cookie")?.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1];
-const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+// Browsers accept a __Host- cookie only from this exact site, so another site on the same domain cannot plant one.
+const cookie = (request, name) => request.headers.get("cookie")?.match(new RegExp(`(?:^|; )__Host-${name}=([^;]*)`))?.[1];
+const setCookie = (name, value, maxAge) => `__Host-${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 const canSignIn = (env) => env.DISCORD_BOT_TOKEN && env.DISCORD_CLIENT_SECRET;
 // Only Discord and this Worker know the client secret, so it can sign sessions too.
 const sessionKey = (env) => `session:${env.DISCORD_CLIENT_SECRET}`;
@@ -158,15 +159,24 @@ async function login(url, env) {
   return new Response(null, { status: 302, headers: { location: to.href, "set-cookie": setCookie("oauth", state, 600) } });
 }
 
+const nullIfUnreachable = (e) => {
+  if (unreachable(e)) return null;
+  throw e;
+};
+
 async function findAccess(servers, asUser) {
   for (const [server, { roleId }] of Object.entries(servers)) {
-    const member = await discord(`/users/@me/guilds/${server}/member`, asUser).catch((e) => {
-      if (unreachable(e)) return null; // not a member of this server
-      throw e;
-    });
+    const member = await discord(`/users/@me/guilds/${server}/member`, asUser).catch(nullIfUnreachable);
     if (member && allowed(member.roles, roleId, server)) return { server, role: roleId, nick: member.nick };
   }
   return null;
+}
+
+// A session lasts a day, so ask Discord again before starting a machine that costs money.
+async function mayStart(env, { id, admin, server, role }) {
+  if (admin) return true;
+  const member = await asBot(env, `/guilds/${server}/members/${id}`).catch(nullIfUnreachable);
+  return !!member && allowed(member.roles, role, server);
 }
 
 async function callback(request, url, env, panel) {
@@ -229,6 +239,9 @@ async function siteScript(panel) {
   return new Response(`const SITE = ${site};`, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
 }
 
+// The game reports each count in one byte. null means it did not answer.
+const isCount = (n) => n === null || (Number.isInteger(n) && n >= 0 && n <= 255);
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -239,7 +252,7 @@ export default {
       const given = request.headers.get("authorization");
       if (!env.WATCH_TOKEN || !(await sameSecret(given, `Bearer ${env.WATCH_TOKEN}`))) return new Response("no", { status: 401 });
       const { players, max } = await request.json();
-      if (players !== null && !Number.isInteger(players)) return new Response("bad players", { status: 400 });
+      if (![players, max].every(isCount)) return new Response("bad players", { status: 400 });
       return Response.json({ event: await panel.beat({ players, max }) });
     }
     if (route === "POST /discord") return interaction(request, env, ctx, panel);
@@ -255,7 +268,10 @@ export default {
     if (!user && !open) return Response.json({ error: "login" }, { status: 401 });
 
     if (route === "GET /api/status") return Response.json({ user: user.name, admin: user.admin, ...(await panel.status()) });
-    if (route === "POST /api/start") return Response.json({ message: await panel.start(user.name, url.searchParams.get("lang")) });
+    if (route === "POST /api/start") {
+      if (!(await mayStart(env, user))) return Response.json({ error: "role" }, { status: 403 });
+      return Response.json({ message: await panel.start(user.name, url.searchParams.get("lang")) });
+    }
     if (!open && !user.admin) return Response.json({ error: "admin" }, { status: 403 });
     if (url.pathname.startsWith("/api/setup")) return setup(route, url, env, panel, user);
     if (url.pathname.startsWith("/api/admin")) return admin(route, request, env, panel);
