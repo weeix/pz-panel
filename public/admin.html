@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+  main { width: min(100%, 38rem); }
+  h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; }
+  h2 { margin: 0; font-size: 1.1875rem; line-height: 1.4; overflow-wrap: anywhere; }
+  p { margin: .25rem 0 0; }
+  section { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--field); }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1rem; margin-top: .75rem; }
+  label { display: block; font-weight: 600; }
+  select, input {
+    display: block;
+    width: 100%;
+    height: 3rem;
+    margin-top: .25rem;
+    padding: .65rem .75rem;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: 400 1.0625rem/1.4 "IBM Plex Sans Thai", sans-serif;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .use[data-on="true"] { color: var(--sign); font-weight: 600; }
+  .remove { padding-inline: .5rem; background: none; color: #8a2b1b; text-decoration: underline; text-underline-offset: .2em; }
+  .note:empty { display: none; }
+  .note { margin-top: .75rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t>Panel settings</h1>
+  <p id="intro" role="status" data-t>Loading</p>
+  <a class="button" id="login" href="/login?admin" hidden style="margin-top:1rem" data-t>Sign in with Discord</a>
+
+  <form id="game" hidden>
+    <section>
+      <h2 data-t>Game server</h2>
+      <div class="fields">
+        <label><span data-t>Name on the sign</span><input name="name" maxlength="60" required></label>
+        <label><span data-t>Address players join</span><input name="host" maxlength="253" pattern="[A-Za-z0-9_.:\-]*" placeholder="203.0.113.10" spellcheck="false" autocapitalize="off"></label>
+        <label><span data-t>Port</span><input name="port" type="number" min="1" max="65535" required></label>
+        <label><span data-t>Language of Discord messages</span><select name="lang"><option value="en">English</option><option value="th">ไทย</option></select></label>
+        <label><span data-t>After 30 minutes with no players</span><select name="autoStop"><option value="" data-t>Only post a notice</option><option value="on" data-t>Shut down the VM</option></select></label>
+      </div>
+      <p id="warning" hidden data-t>Test this first: shut the VM down from its own terminal, start it again, and check that the world is as you left it. If the game does not save when the VM shuts down, players lose progress.</p>
+      <div class="actions"><button data-t>Save</button></div>
+      <p class="note" role="status"></p>
+    </section>
+  </form>
+
+  <div id="servers"></div>
+  <section id="invite" hidden>
+    <h2 data-t>Add the bot to a Discord server</h2>
+    <p data-t>Open this link yourself, or send it to someone with Manage Server permission there. Reload this page once the bot has joined.</p>
+    <div class="actions"><button class="quiet" id="copy" type="button" data-t>Copy invite link</button></div>
+  </section>
+</main>
+<footer><a href="/" data-t>Server status</a> <a href="/setup" data-t>Setup checks</a> <button class="link" id="lang" type="button"></button></footer>
+
+<template id="row">
+  <section>
+    <h2></h2>
+    <p class="use"></p>
+    <div class="fields">
+      <label><span data-t>Room for notices</span><select name="channelId"></select></label>
+      <label><span data-t>Who can start the server</span><select name="roleId"></select></label>
+    </div>
+    <div class="actions">
+      <button class="save" type="button" data-t>Save</button>
+      <button class="quiet test" type="button" data-t>Send a test message</button>
+      <button class="remove" type="button" data-t>Stop using this server</button>
+    </div>
+    <p class="note" role="status"></p>
+  </section>
+</template>
+
+<script src="/site.js"></script>
+<script src="/th.js"></script>
+<script src="/i18n.js"></script>
+<script>
+  document.title = t("Panel settings");
+  const ERRORS = {
+    invalid: t("Not saved. Something here is no longer valid, so reload this page and try again"),
+    room: t("The bot cannot post in this room. Add it to the room and let it send messages"),
+  };
+
+  async function send(action, body) {
+    try {
+      const res = await fetch("/api/admin/" + action, { method: "POST", body: JSON.stringify(body) });
+      if (res.ok) return null;
+      if (res.status === 401) return t("Your session has ended. Reload this page and sign in again");
+      return ERRORS[(await res.json()).error] ?? t("That did not work. Try again");
+    } catch {
+      return t("That did not work. Try again");
+    }
+  }
+
+  function game(settings) {
+    const form = $("game");
+    const field = form.elements;
+    const note = form.querySelector(".note");
+    for (const key of ["name", "host", "port", "lang"]) field[key].value = settings[key];
+    field.autoStop.value = settings.autoStop ? "on" : "";
+    const warn = () => ($("warning").hidden = !field.autoStop.value);
+    warn();
+    form.oninput = () => { note.textContent = ""; warn(); };
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const error = await send("settings", {
+        name: field.name.value.trim(),
+        host: field.host.value.trim(),
+        port: Number(field.port.value),
+        lang: field.lang.value,
+        autoStop: field.autoStop.value === "on",
+      });
+      note.textContent = error ?? t("Saved");
+    };
+    form.hidden = false;
+  }
+
+  function fill(select, options, value, blank) {
+    select.replaceChildren(new Option(blank, "", true, !value), ...options.map((o) => new Option(o.label, o.id, false, o.id === value)));
+    select.options[0].disabled = true;
+    if (!options.some((o) => o.id === value)) select.value = "";
+  }
+
+  function row(server) {
+    const el = $("row").content.firstElementChild.cloneNode(true);
+    const [title, use, note] = ["h2", ".use", ".note"].map((q) => el.querySelector(q));
+    const [save, test, remove] = [".save", ".test", ".remove"].map((q) => el.querySelector(q));
+    const [room, role] = el.querySelectorAll("select");
+    let saved = server.channelId ? { channelId: server.channelId, roleId: server.roleId } : null;
+    title.textContent = server.name ?? t("Server {0}", server.id);
+
+    if (server.name) {
+      fill(room, server.channels.map((c) => ({ id: c.id, label: "#" + c.name })), saved?.channelId, t("Choose a room"));
+      fill(role, server.roles.map((r) => ({ id: r.id, label: r.id === server.id ? t("Everyone in the server") : r.name })), saved?.roleId, t("Choose a role"));
+    } else {
+      el.querySelector(".fields").hidden = save.hidden = test.hidden = true;
+    }
+
+    function update() {
+      const changed = room.value !== (saved?.channelId ?? "") || role.value !== (saved?.roleId ?? "");
+      use.textContent = !server.name
+        ? t("The bot is no longer in this server")
+        : saved ? t("In use") : t("Not set up yet, so /pz does not work here");
+      use.dataset.on = !!(server.name && saved);
+      save.disabled = !changed || !room.value || !role.value;
+      test.disabled = !saved || changed;
+      remove.hidden = !saved;
+    }
+    async function run(button, action, body, done) {
+      button.disabled = true;
+      note.textContent = "";
+      const error = await send(action, body);
+      if (!error) done();
+      update();
+      note.textContent = error ?? note.textContent;
+    }
+    room.onchange = role.onchange = () => { note.textContent = ""; update(); };
+    save.onclick = () => {
+      const next = { channelId: room.value, roleId: role.value };
+      run(save, "save", { id: server.id, ...next }, () => { saved = next; note.textContent = t("Saved"); });
+    };
+    test.onclick = () => run(test, "test", { id: server.id }, () => { note.textContent = t("Sent. Look for the message in the room"); });
+    remove.onclick = () => {
+      if (!confirm(t("Stop using \"{0}\"? People there can no longer start the server or get its notices", title.textContent))) return;
+      run(remove, "remove", { id: server.id }, () => {
+        if (!server.name) return el.remove();
+        saved = null;
+        room.value = role.value = "";
+        note.textContent = t("No longer in use");
+        remove.disabled = false;
+      });
+    };
+    update();
+    return el;
+  }
+
+  async function load() {
+    const res = await fetch("/api/admin");
+    if (res.status === 401) {
+      $("login").hidden = false;
+      return ($("intro").textContent = t("Sign in with the admin's Discord account"));
+    }
+    if (res.status === 403) return ($("intro").textContent = t("This account is not the admin, so it cannot open this page"));
+    if (!res.ok) throw new Error(res.status);
+    const { invite, settings, servers } = await res.json();
+    $("intro").textContent = servers.length
+      ? t("Describe the game server, then choose a room and a role for each Discord server")
+      : t("The bot is not in any Discord server yet. Start with the invite link below");
+    game(settings);
+    $("servers").replaceChildren(...servers.map(row));
+    $("invite").hidden = false;
+    $("copy").onclick = () => copy($("copy"), invite);
+  }
+
+  load().catch(() => ($("intro").textContent = t("The settings did not load. Reload this page")));
+</script>
+</body>
+</html>

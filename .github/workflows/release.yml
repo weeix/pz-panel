@@ -1,0 +1,16 @@
+# Pushing a tag like v1.0.0 publishes the zip behind the "Deploy to Oracle Cloud" button.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cd terraform && zip ../pz-panel-oci.zip main.tf schema.yaml
+      - run: gh release create "$GITHUB_REF_NAME" pz-panel-oci.zip --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

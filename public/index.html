@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Zomboid server</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Overpass:wght@700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+  /* A Kentucky town-limit sign: the population is the player count. */
+  .sign {
+    width: min(100%, 30rem);
+    padding: 1.75rem 1.25rem 1rem;
+    border-radius: 18px;
+    background: var(--unlit);
+    color: #fff;
+    text-align: center;
+    box-shadow: inset 0 0 0 6px var(--unlit), inset 0 0 0 9px #fff;
+    transition: background .4s, box-shadow .4s;
+  }
+  .sign[data-lit="true"] { background: var(--sign); box-shadow: inset 0 0 0 6px var(--sign), inset 0 0 0 9px #fff; }
+  h1 { margin: 0; font: 700 clamp(1.6rem, 7vw, 2.3rem)/1.15 Overpass, "IBM Plex Sans Thai", sans-serif; overflow-wrap: anywhere; }
+  .pop { display: flex; justify-content: center; align-items: baseline; gap: .75rem; font-weight: 600; font-size: 1.25rem; }
+  .pop b { font: 800 clamp(4.5rem, 22vw, 7rem)/1.05 Overpass, sans-serif; font-variant-numeric: tabular-nums; }
+  .pop span:empty { display: none; }
+  .posts { display: flex; justify-content: space-between; width: min(52%, 15rem); }
+  .posts i { width: 12px; height: 44px; background: #8b938c; }
+  #state { margin: 0; font-weight: 600; font-size: 1.25rem; line-height: 1.4; }
+  #detail { margin: .25rem 0 0; }
+  .address { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem 1rem; align-items: center; margin: 1rem 0 0; }
+  .address dd { margin: 0; font: 700 1.125rem/1.4 Overpass, sans-serif; overflow-wrap: anywhere; }
+  .address dd:last-child { grid-column: 2 / -1; }
+  #start, #login { width: 100%; margin-top: 1rem; }
+  #copy { padding-inline: .9rem; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .sign { transition: none; } }
+</style>
+</head>
+<body>
+<div class="sign" id="sign" data-lit="false">
+  <h1 id="name"></h1>
+  <div class="pop"><span data-t>Population</span><b id="players">–</b><span id="max"></span></div>
+</div>
+<div class="posts" aria-hidden="true"><i></i><i></i></div>
+<main>
+  <p id="state" role="status" data-t>Checking the server</p>
+  <p id="detail"></p>
+  <dl class="address" id="address" hidden>
+    <dt data-t>Address</dt><dd id="host"></dd><dd><button class="quiet" id="copy" type="button" data-t>Copy</button></dd>
+    <dt data-t>Port</dt><dd id="port"></dd>
+  </dl>
+  <button id="start" type="button" hidden data-t>Start the server</button>
+  <a class="button" id="login" href="/login" hidden data-t>Sign in with Discord</a>
+</main>
+<footer><a id="admin" href="/admin" hidden data-t>Panel settings</a> <button class="link" id="lang" type="button"></button></footer>
+<script src="/site.js"></script>
+<script src="/th.js"></script>
+<script src="/i18n.js"></script>
+<script>
+  if (!SITE.claimed) location.replace("/setup" + location.search);
+  document.title = $("name").textContent = SITE.name;
+
+  const ERRORS = {
+    role: t("This Discord account is not allowed in yet. Ask the admin, then sign in again"),
+    login: t("Signing in did not work. Try again"),
+  };
+
+  function say(state, detail = "") {
+    if ($("state").textContent !== state) $("state").textContent = state;
+    $("detail").textContent = detail;
+  }
+
+  function show(s) {
+    $("sign").dataset.lit = s.online;
+    $("players").textContent = s.online ? s.players : "–";
+    $("max").textContent = s.online ? t("of {0}", s.max) : "";
+    $("address").hidden = !s.online || !s.host;
+    $("host").textContent = s.host;
+    $("port").textContent = s.port;
+    $("start").hidden = s.vm !== "STOPPED";
+    $("admin").hidden = !s.admin;
+    if (s.online) {
+      const idle = s.emptySince ? Math.floor((Date.now() - s.emptySince) / 60000) : 0;
+      say(t("Ready to play"), s.emptySince ? t("Nobody has played for {0} minutes", idle) : "");
+    } else if (s.vm === "RUNNING") {
+      if (s.watching) say(t("The game is loading"), t("It takes about 5 minutes. Discord gets a message when you can join"));
+      else say(t("The machine is on, but the game has not reported yet"), t("If it was just started, wait a moment. After 10 minutes, tell the admin"));
+    } else if (s.vm === "STOPPED") say(t("The server is off"), t("You can join about 5 minutes after starting it"));
+    else say(t("The machine is changing state"), t("Current state: {0}", s.vm));
+  }
+
+  async function refresh() {
+    try {
+      const res = await fetch("/api/status");
+      if (res.status === 401) {
+        $("login").hidden = false;
+        $("start").hidden = $("address").hidden = true;
+        const error = ERRORS[new URLSearchParams(location.search).get("error")];
+        return say(error ?? t("Sign in to see the server and start it"));
+      }
+      if (!res.ok) throw new Error(res.status);
+      show(await res.json());
+    } catch {
+      say(t("The status is not available right now"), t("This page keeps trying"));
+    }
+  }
+
+  $("start").onclick = async () => {
+    $("start").disabled = true;
+    try {
+      const res = await fetch("/api/start?lang=" + lang, { method: "POST" });
+      if (!res.ok) throw new Error(res.status);
+      say((await res.json()).message);
+      $("start").hidden = true;
+    } catch {
+      say(t("The server did not start"), t("Try again, and tell the admin if it keeps failing"));
+    }
+    $("start").disabled = false;
+  };
+
+  $("copy").onclick = () => copy($("copy"), $("host").textContent);
+
+  refresh();
+  setInterval(() => document.hidden || refresh(), 15000);
+</script>
+</body>
+</html>

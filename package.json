@@ -1,0 +1,17 @@
+{
+  "name": "pz-panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Start a Project Zomboid server on Oracle Cloud from Discord or a web page, and hear when nobody is playing",
+  "license": "MIT",
+  "repository": "github:weeix/pz-panel",
+  "type": "module",
+  "scripts": {
+    "test": "node --test && python3 test/test_watcher.py",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
+  }
+}

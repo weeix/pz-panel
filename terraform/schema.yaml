@@ -1,0 +1,62 @@
+# The form that OCI Resource Manager shows for main.tf.
+title: pz-panel access to one VM
+description: Creates an Oracle user that can see, start, stop and restart one VM, and nothing else.
+schemaVersion: 1.1.0
+version: "1"
+locale: en
+
+variableGroups:
+  - title: Your game VM
+    variables:
+      - compartment_ocid
+      - instance_id
+  - title: Panel user
+    variables:
+      - public_key
+      - email
+      - name
+  - title: Filled in by Oracle
+    visible: false
+    variables:
+      - tenancy_ocid
+      - region
+
+variables:
+  compartment_ocid:
+    type: oci:identity:compartment:id
+    title: Compartment
+    required: true
+  instance_id:
+    type: oci:core:instance:id
+    title: VM
+    description: The VM that runs the game
+    required: true
+    dependsOn:
+      compartmentId: compartment_ocid
+  public_key:
+    type: string
+    title: Public key
+    description: Copy it from step 2 of the panel's setup page
+    required: true
+  email:
+    type: string
+    title: Email
+    description: For the new Oracle user. It must not belong to another user in this tenancy; name+pz@example.com style addresses work
+    required: true
+  name:
+    type: string
+    title: Name
+    description: For the user, group and policy
+    required: true
+  tenancy_ocid:
+    type: string
+    title: Tenancy
+  region:
+    type: oci:identity:region:name
+    title: Region
+
+outputs:
+  OCI_ACCESS:
+    type: copyableString
+    title: OCI_ACCESS
+    visible: true

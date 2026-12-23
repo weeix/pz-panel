@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up your panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Overpass:wght@700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+  main { width: min(100%, 44rem); }
+  h1 { margin: 0; font: 700 1.75rem/1.25 Overpass, "IBM Plex Sans Thai", sans-serif; }
+  p { margin: .5rem 0 0; max-width: 40rem; }
+  .where { margin-top: 1rem; padding: .75rem 1rem; border-radius: 6px; background: var(--quiet); }
+  .where p { margin: 0; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
+  .bar p { margin: 0; }
+
+  /* Each step is a mile marker. It lights up when its checks pass. */
+  details { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--field); }
+  summary { display: flex; align-items: center; gap: .9rem; cursor: pointer; list-style: none; font-weight: 600; font-size: 1.1875rem; line-height: 1.35; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; margin-left: auto; font-size: 1.5rem; line-height: 1; }
+  details[open] summary::after { content: "−"; }
+  .mile {
+    flex: none;
+    width: 2.5rem;
+    padding: .45rem 0 .3rem;
+    border-radius: 6px;
+    background: var(--unlit);
+    box-shadow: inset 0 0 0 2px var(--unlit), inset 0 0 0 3.5px #fff;
+    color: #fff;
+    text-align: center;
+    font: 800 1.35rem/1.2 Overpass, sans-serif;
+  }
+  details[data-lit="true"] .mile { background: var(--sign); box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 3.5px #fff; }
+  details[data-lit="true"] summary > :nth-child(2)::after { content: " ✓"; color: var(--sign); }
+  .body { padding-left: 3.4rem; }
+  @media (max-width: 30rem) { .body { padding-left: 0; } }
+  ol { margin: .5rem 0 0; padding-left: 1.4rem; }
+  li { margin-top: .65rem; max-width: 40rem; }
+  li button, li a.button, .body > button, .body > a.button { margin-top: .4rem; padding: .5rem .9rem; font-size: 1rem; }
+  li a.button, .body > a.button { width: fit-content; }
+  .copyable { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-top: .4rem; }
+  .copyable button, .copyable a.button { margin: 0; }
+  code, button.name { padding: .1rem .35rem; border-radius: 4px; background: var(--quiet); font: 400 .9375rem/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  li button.name { display: inline; margin: 0; box-shadow: inset 0 0 0 1px var(--edge); }
+  button.name::after { content: " ⧉"; }
+  .checks { margin: 1rem 0 0; padding: .6rem .9rem .7rem; border-radius: 6px; background: var(--quiet); list-style: none; }
+  .checks li { margin-top: .35rem; padding-left: 1.6rem; text-indent: -1.6rem; }
+  .checks li::before { content: "○"; display: inline-block; width: 1.6rem; text-indent: 0; }
+  .checks li[data-s="ok"] { color: var(--sign); font-weight: 600; }
+  .checks li[data-s="ok"]::before { content: "✓"; }
+  .checks li[data-s="bad"] { color: #8a2b1b; font-weight: 600; }
+  .checks li[data-s="bad"]::before { content: "!"; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-t>Set up your panel</h1>
+  <p data-t>Five steps. This page tests each one against the real services, and never shows the values you saved.</p>
+  <div class="where">
+    <p data-t>Save every value in Cloudflare: <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages</a>, your Worker, <b>Settings</b>, <b>Variables and Secrets</b>, <b>Add</b>. Use the type <b>Secret</b> and the exact name shown here, then press <b>Deploy</b>.</p>
+  </div>
+  <div class="bar"><button class="quiet" id="check" type="button" data-t>Check again</button><p id="progress" role="status"></p></div>
+  <a class="button" id="login" href="/login?setup" hidden style="margin-top:1rem" data-t>Sign in with Discord</a>
+
+  <details data-checks="bot secret redirect">
+    <summary><span class="mile">1</span><span data-t>Create the Discord bot</span></summary>
+    <div class="body">
+      <ol>
+        <li data-t>In the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a>, create a new application. Do not reuse one that already runs another bot. The account that owns it becomes the panel's admin.</li>
+        <li><span data-t>On its <b>OAuth2</b> page, add this redirect and save:</span>
+          <div class="copyable"><code id="redirect"></code><button class="quiet" type="button" data-copy="redirect" data-t>Copy</button></div></li>
+        <li data-t>On the same page, reset the client secret. Save it in Cloudflare as <button class="name" type="button">DISCORD_CLIENT_SECRET</button>.</li>
+        <li data-t>On the <b>Bot</b> page, reset the token. Save it in Cloudflare as <button class="name" type="button">DISCORD_BOT_TOKEN</button>.</li>
+      </ol>
+      <ul class="checks"></ul>
+    </div>
+  </details>
+
+  <details data-checks="oci">
+    <summary><span class="mile">2</span><span data-t>Let the panel start your VM</span></summary>
+    <div class="body">
+      <p data-t>Oracle bills a paid VM for every hour it is on, and everyone you allow in step 5 can start it. Set a budget alert in Oracle Cloud if that worries you.</p>
+      <ol>
+        <li><span data-t>Create a key pair. It is made in this browser and is not sent to the panel. Keep this tab open until you finish this step.</span>
+          <button id="keys" type="button" data-t>Create a key pair</button></li>
+        <li><span data-t>Save the private key in Cloudflare as <button class="name" type="button">OCI_KEY</button>.</span>
+          <button class="quiet" id="private" type="button" disabled data-t>Copy private key</button></li>
+        <li><span data-t>Open Oracle Cloud in your VM's region. Choose the VM, enter an email address, and create the stack. If the public key field is empty, paste the public key.</span>
+          <div class="copyable"><a class="button" id="oracle" target="_blank" rel="noopener" aria-disabled="true" data-t>Deploy to Oracle Cloud</a>
+          <button class="quiet" id="public" type="button" disabled data-t>Copy public key</button></div></li>
+        <li data-t>When the job has succeeded, open its <b>Outputs</b>. Save the value of <button class="name" type="button">OCI_ACCESS</button> in Cloudflare under the same name.</li>
+      </ol>
+      <p data-t>The stack creates an Oracle user that can see, start, stop and restart this one VM, and nothing else.</p>
+      <ul class="checks"></ul>
+    </div>
+  </details>
+
+  <details data-checks="watcher">
+    <summary><span class="mile">3</span><span data-t>Count players on the VM</span></summary>
+    <div class="body">
+      <ol>
+        <li><span data-t>Create a token for the watcher. Save it in Cloudflare as <button class="name" type="button">WATCH_TOKEN</button>.</span>
+          <button id="token" type="button" data-t>Copy a new token</button></li>
+        <li><span data-t>On the VM, over SSH, run this command. It asks for the same token.</span>
+          <div class="copyable"><code id="command"></code><button class="quiet" type="button" data-copy="command" data-t>Copy</button></div></li>
+      </ol>
+      <p data-t>The VM needs Linux with systemd and Python 3. If the game does not use port 16261, add its port at the end of the command.</p>
+      <ul class="checks"></ul>
+    </div>
+  </details>
+
+  <details data-checks="commands">
+    <summary><span class="mile">4</span><span data-t>Connect the /pz command</span></summary>
+    <div class="body">
+      <p data-t>Finish step 1 first. This adds <code>/pz</code> to your bot and tells Discord where the panel is.</p>
+      <button id="register" type="button" data-t>Register /pz</button>
+      <ul class="checks"></ul>
+    </div>
+  </details>
+
+  <details data-checks="rooms">
+    <summary><span class="mile">5</span><span data-t>Sign in and choose a room</span></summary>
+    <div class="body">
+      <ol>
+        <li><span data-t>Sign in with the Discord account that owns the application. After that, only that account can see the checks on this page.</span>
+          <a class="button" href="/login?setup" data-t>Sign in with Discord</a></li>
+        <li data-t>Open <a href="/admin">Panel settings</a>. Enter the server's name and address, invite the bot, then choose a room and a role.</li>
+      </ol>
+      <ul class="checks"></ul>
+    </div>
+  </details>
+</main>
+<footer><a href="/" data-t>Server status</a> <a href="/admin" data-t>Panel settings</a> <button class="link" id="lang" type="button"></button></footer>
+
+<script src="/site.js"></script>
+<script src="/th.js"></script>
+<script src="/i18n.js"></script>
+<script>
+  document.title = t("Set up your panel");
+  const STACK = "https://github.com/weeix/pz-panel/releases/latest/download/pz-panel-oci.zip";
+  // "missing" means not done yet; every other text except "ok" is a problem to fix.
+  const RESULTS = {
+    bot: {
+      ok: t("Discord accepts the bot token"),
+      missing: t("DISCORD_BOT_TOKEN is not saved yet"),
+      rejected: t("Discord rejects the bot token. Reset it and save the new one"),
+    },
+    secret: {
+      ok: t("Discord accepts the client secret"),
+      missing: t("The client secret is not checked yet. It needs both values from this step"),
+      rejected: t("Discord rejects the client secret. Reset it and save the new one"),
+    },
+    redirect: {
+      ok: t("The redirect is in place"),
+      missing: t("The redirect is not found yet. Check that you pressed Save in Discord"),
+    },
+    oci: {
+      ok: t("The panel can see the VM"),
+      missing: t("OCI_KEY and OCI_ACCESS are not both saved yet"),
+      unreadable: t("OCI_KEY or OCI_ACCESS is incomplete. Copy both again"),
+      rejected: t("Oracle rejects the key. The private key and the stack must come from the same key pair. A new key can take a few minutes to work"),
+      hidden: t("Oracle does not show this VM to the panel. Check that the stack used the right VM and region. New permissions can take a few minutes"),
+    },
+    watcher: {
+      ok: t("The watcher reports players"),
+      missing: t("No report from the watcher yet"),
+      old: t("The watcher has been silent for more than 5 minutes. That is normal while the VM is off"),
+      game: t("The watcher works, but the game does not answer. It may still be loading, or use another port"),
+    },
+    commands: { ok: t("Discord has /pz and the panel's address"), missing: t("/pz is not registered yet") },
+    rooms: {
+      ok: t("The bot can see every room you chose"),
+      missing: t("No room is chosen yet"),
+      blocked: t("The bot cannot see one of the rooms. Give it access there, or choose another room"),
+    },
+  };
+  const steps = [...document.querySelectorAll("details")];
+  let first = true;
+
+  function show({ checks, seenAt }) {
+    for (const step of steps) {
+      const names = step.dataset.checks.split(" ");
+      step.dataset.lit = names.every((n) => checks[n] === "ok");
+      step.querySelector(".checks").replaceChildren(...names.map((name) => {
+        const li = document.createElement("li");
+        const state = checks[name];
+        li.dataset.s = state === "ok" || state === "missing" ? state : "bad";
+        li.textContent = RESULTS[name][state] ?? t("The service did not answer. Check again in a moment");
+        if (name === "watcher" && seenAt) li.textContent += " " + t("(last report: {0})", new Date(seenAt).toLocaleString(lang));
+        return li;
+      }));
+    }
+    $("register").disabled = checks.bot !== "ok";
+    const left = steps.filter((s) => s.dataset.lit !== "true");
+    $("progress").textContent = left.length ? t("{0} of 5 steps done", 5 - left.length) : t("Everything works. Type /pz status in Discord to try it");
+    if (first && left[0]) left[0].open = true;
+    first = false;
+  }
+
+  async function check() {
+    $("check").disabled = true;
+    $("progress").textContent = t("Checking");
+    try {
+      const res = await fetch("/api/setup");
+      $("login").hidden = res.status !== 401;
+      if (res.status === 401) $("progress").textContent = t("This panel is set up. Sign in as the admin to see the checks");
+      else if (res.status === 403) $("progress").textContent = t("Only the admin can see the checks");
+      else if (!res.ok) throw new Error(res.status);
+      else show(await res.json());
+    } catch {
+      $("progress").textContent = t("The checks did not run. Try again");
+    }
+    $("check").disabled = false;
+  }
+
+  $("redirect").textContent = location.origin + "/callback";
+  $("command").textContent = `curl -fsSL ${location.origin}/watcher/install.sh | sudo bash -s -- ${location.origin}`;
+  for (const b of document.querySelectorAll("[data-copy]")) b.onclick = () => copy(b, $(b.dataset.copy).textContent);
+  for (const b of document.querySelectorAll(".name")) b.onclick = () => copy(b, b.textContent);
+  $("check").onclick = check;
+
+  $("keys").onclick = async () => {
+    const algorithm = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
+    const pair = await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"]);
+    // One line of base64 survives every paste field; the panel and the stack add the PEM lines back.
+    const line = async (format, key) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey(format, key))));
+    const [privateKey, publicKey] = [await line("pkcs8", pair.privateKey), await line("spki", pair.publicKey)];
+    $("private").onclick = () => copy($("private"), privateKey);
+    $("public").onclick = () => copy($("public"), publicKey);
+    $("private").disabled = $("public").disabled = false;
+    $("oracle").href = `https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=${STACK}&zipUrlVariables=${encodeURIComponent(JSON.stringify({ public_key: publicKey }))}`;
+    $("oracle").removeAttribute("aria-disabled");
+    $("keys").textContent = t("Key pair created");
+    $("keys").disabled = true; // a second pair would not match a half that is already saved
+    window.onbeforeunload = (e) => e.preventDefault();
+  };
+
+  let token;
+  $("token").onclick = () => {
+    token ??= Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+    copy($("token"), token);
+  };
+
+  $("register").onclick = async () => {
+    $("register").disabled = true;
+    const ok = await fetch("/api/setup/register", { method: "POST" }).then((r) => r.ok, () => false);
+    await check(); // also enables the button again
+    if (!ok) $("progress").textContent = t("Discord did not accept that. Check step 1, wait a minute and try again");
+  };
+
+  const ERRORS = {
+    role: t("That Discord account does not own the application, so it is not the admin"),
+    login: t("Signing in did not work. Try again"),
+  };
+  const error = ERRORS[new URLSearchParams(location.search).get("error")];
+  check().then(() => error && ($("progress").textContent = error));
+</script>
+</body>
+</html>

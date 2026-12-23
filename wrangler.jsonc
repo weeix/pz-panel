@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pz-panel",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true, // a deploy never removes values added in the Cloudflare dashboard
+  "assets": { "directory": "public" },
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "PANEL", "class_name": "Panel" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Panel"] }]
+  // Secrets, explained on the panel's /setup page:
+  // DISCORD_BOT_TOKEN, DISCORD_CLIENT_SECRET, OCI_KEY, OCI_ACCESS, WATCH_TOKEN
+}

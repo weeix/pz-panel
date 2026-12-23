@@ -1,0 +1,10 @@
+[Unit]
+Description=Report Project Zomboid player count to the panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+EnvironmentFile=/etc/pz-watch.env
+ExecStart=/usr/bin/python3 /usr/local/lib/pz-watch.py
