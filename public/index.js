@@ -50,12 +50,13 @@ $("start").onclick = async () => {
   $("start").disabled = true;
   try {
     const res = await fetch("/api/start?lang=" + lang, { method: "POST" });
-    if (res.status === 403) say(ERRORS.role);
-    else if (!res.ok) throw new Error(res.status);
-    else {
-      say((await res.json()).message);
-      $("start").hidden = true;
-    }
+    if (res.status === 403) {
+      clearInterval(timer); // a refresh would replace this message
+      $("login").hidden = false;
+      say(ERRORS.role);
+    } else if (!res.ok) throw new Error(res.status);
+    else say((await res.json()).message);
+    $("start").hidden = true;
   } catch {
     say(t("The server did not start"), t("Try again, and tell the admin if it keeps failing"));
   }
@@ -65,4 +66,4 @@ $("start").onclick = async () => {
 $("copy").onclick = () => copy($("copy"), $("host").textContent);
 
 refresh();
-setInterval(() => document.hidden || refresh(), 15000);
+const timer = setInterval(() => document.hidden || refresh(), 15000);

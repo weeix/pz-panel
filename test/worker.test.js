@@ -160,17 +160,24 @@ test("heartbeat: auth and validation", async (t) => {
   assert.equal((await w.beat(null, undefined, null)).status, 200); // what the watcher sends when the game does not answer
 });
 
-test("a server that strangers added the bot to cannot break the settings page", async (t) => {
+test("servers that strangers added the bot to cannot break the settings page or hide a new server", async (t) => {
   const w = await worker(t);
   await w.allow("2", "21", "22");
-  // Discord fails for the strangers' servers, and there are more of them than Cloudflare's 50 requests can cover.
-  w.guilds = { ...Object.fromEntries(Array.from({ length: 60 }, (_, i) => [1000 + i, { name: "Stranger" }])), ...GUILDS };
+  // More servers than Cloudflare's 50 requests can cover, and Discord fails for each of the strangers' ones.
+  w.guilds = { ...Object.fromEntries(Array.from({ length: 60 }, (_, i) => [1000 + i, { name: "Stranger" }])), ...GUILDS, 9000: { name: "New" } };
   w.discordCalls = 0;
-  const res = await w.go("/api/admin", { headers: { cookie: w.boss } });
-  assert.equal(res.status, 200);
-  const { servers } = await res.json();
-  assert.deepEqual([servers[0].name, servers[0].channelId, servers[0].channels.length], ["Two", "21", 1]);
+  const get = (path) => w.go(path, { headers: { cookie: w.boss } });
+  const { servers } = await (await get("/api/admin")).json();
   assert.ok(w.discordCalls <= 50, `${w.discordCalls} requests`);
+  assert.deepEqual(servers[0], { id: "2", name: "Two", channelId: "21", roleId: "22" });
+  assert.equal(servers.length, 63);
+  assert.ok(servers.some((s) => s.name === "New"));
+  assert.deepEqual(await (await get("/api/admin/server?id=2")).json(), {
+    channels: [{ id: "21", name: "n21" }],
+    roles: [{ id: "2", name: "n2" }, { id: "22", name: "n22" }],
+  });
+  assert.equal((await get("/api/admin/server?id=1000")).status, 500);
+  assert.equal((await get("/api/admin/server?id=../users/@me")).status, 400);
 });
 
 test("notices reach every server; one broken room does not stop the others", async (t) => {
@@ -244,7 +251,7 @@ test("the application's owner is the admin, also when a team owns it", async (t)
     assert.equal(to, "/admin");
     const { invite, servers } = await (await w.go("/api/admin", { headers: { cookie } })).json();
     assert.match(invite, /client_id=A&/);
-    assert.deepEqual(servers.map((s) => [s.name, s.channels.length, s.roles.length, s.channelId]), [["One", 1, 2, undefined], ["Two", 1, 2, undefined]]);
+    assert.deepEqual(servers, [{ id: "1", name: "One" }, { id: "2", name: "Two" }]);
   }
 });
 
@@ -254,6 +261,7 @@ test("admin API: only the admin, only from the site, only matching IDs", async (
   const member = await w.as({ id: "900", server: "1", role: "1" });
   assert.equal((await w.go("/api/status", { headers: { cookie: member } })).status, 200);
   assert.equal((await w.go("/api/admin", { headers: { cookie: member } })).status, 403);
+  assert.equal((await w.go("/api/admin/server?id=1", { headers: { cookie: member } })).status, 403);
   assert.equal((await w.go("/api/setup", { headers: { cookie: member } })).status, 403);
   assert.equal((await w.send("/api/admin/save", member, { id: "2", channelId: "21", roleId: "2" })).status, 403);
   assert.equal((await w.send("/api/admin/settings", member, {})).status, 403);
