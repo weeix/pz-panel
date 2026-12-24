@@ -7,9 +7,9 @@ const TH = {
   "Panel settings": "ตั้งค่าแผงควบคุม",
   "Server status": "สถานะเซิร์ฟเวอร์",
   "Port": "พอร์ต",
+  "Players": "ผู้เล่น",
 
   // Status page
-  "Population": "ประชากร",
   "Checking the server": "กำลังดูสถานะ",
   "Address": "ที่อยู่",
   "Start the server": "เปิดเซิร์ฟเวอร์",
@@ -35,7 +35,7 @@ const TH = {
   // Settings page
   "Loading": "กำลังโหลด",
   "Game server": "เซิร์ฟเวอร์เกม",
-  "Name on the sign": "ชื่อบนป้าย",
+  "Name on the radio": "ชื่อบนวิทยุ",
   "Address players join": "ที่อยู่ที่ผู้เล่นใช้เข้าเกม",
   "Language of Discord messages": "ภาษาของข้อความใน Discord",
   "After 30 minutes with no players": "เมื่อไม่มีคนเล่นครบ 30 นาที",

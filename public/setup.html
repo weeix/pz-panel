@@ -6,69 +6,71 @@
 <title>Set up your panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Overpass:wght@700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=IBM+Plex+Sans+Thai:wght@400;600&family=Noto+Sans+Thai:wdth,wght@75,700&display=swap">
 <link rel="stylesheet" href="/style.css">
+<!-- Before the first paint, so the page does not change language in front of the reader. -->
+<script defer blocking="render" src="/site.js"></script>
+<script defer blocking="render" src="/th.js"></script>
+<script defer blocking="render" src="/i18n.js"></script>
+<script defer blocking="render" src="/setup.js"></script>
 <style>
-  main { width: min(100%, 44rem); }
-  h1 { margin: 0; font: 700 1.75rem/1.25 Overpass, "IBM Plex Sans Thai", sans-serif; }
-  p { margin: .5rem 0 0; max-width: 40rem; }
-  .where { margin-top: 1rem; padding: .75rem 1rem; border-radius: 6px; background: var(--quiet); }
+  html { scrollbar-gutter: stable; }
+  p { margin: 1.1rem 0 0; }
+  .where { margin-top: 1rem; }
   .where p { margin: 0; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
-  .bar p { flex: 1 1 16rem; margin: 0; color: var(--sign); font-weight: 600; font-size: 1.125rem; white-space: pre-line; }
+  #progress { margin: 0; font: 600 1.25rem/1.45 var(--heading); white-space: pre-line; display: grid; align-content: center; min-height: calc(3 * 1.45em); }
 
-  /* Each step is a mile marker. It lights up when its checks pass. */
-  details { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--field); }
-  summary { display: flex; align-items: center; gap: .9rem; cursor: pointer; list-style: none; font-weight: 600; font-size: 1.1875rem; line-height: 1.35; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; margin-left: auto; font-size: 1.5rem; line-height: 1; }
-  details[open] summary::after { content: "−"; }
-  .mile {
-    flex: none;
-    width: 2.5rem;
-    padding: .45rem 0 .3rem;
-    border-radius: 6px;
-    background: var(--unlit);
-    box-shadow: inset 0 0 0 2px var(--unlit), inset 0 0 0 3.5px #fff;
-    color: #fff;
-    text-align: center;
-    font: 800 1.35rem/1.2 Overpass, sans-serif;
-  }
-  details[data-lit="true"] .mile { background: var(--sign); box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 3.5px #fff; }
-  details[data-lit="true"] summary > :nth-child(2)::after { content: "\a0✓"; color: var(--sign); }
-  .body { padding-left: 3.4rem; }
-  @media (max-width: 30rem) { .body { padding-left: 0; } }
-  ol { margin: .5rem 0 0; padding-left: 1.4rem; }
-  li { margin-top: .65rem; max-width: 40rem; }
-  li button, li a.button, .body > button, .body > a.button { margin-top: .4rem; padding: .5rem .9rem; font-size: 1rem; }
+  #check { min-width: 7.9rem; }
+
+  /* The lamp of a step: dark, orange with a ring for the next one, bright when its checks pass. */
+  summary { display: flex; align-items: center; gap: 13px; }
+  summary::after { margin-left: auto; }
+  .lamp { flex: none; width: 40px; border: 3px solid var(--ink); border-radius: 50%; background: #4a4940; box-shadow: inset 0 3px 0 #6b6a60; color: var(--paper); text-align: center; line-height: 34px; }
+  details[aria-current] .lamp { background: #b0672c; box-shadow: inset 0 3px 0 #cf8747, 0 0 0 4px var(--amber); color: #fff; }
+  details[data-lit="true"] .lamp { background: var(--amber-light); box-shadow: inset 0 3px 0 #fff3d0; color: var(--ink); }
+  details[data-lit="true"] summary > :nth-child(2)::after { content: "\a0✓"; color: var(--pine); }
+  .body { padding: 0 0 .4rem 53px; }
+  .body p { margin-top: 1.25rem; }
+  ol { margin: 1.2rem 0 0; padding-left: 1.4rem; }
+  .body li { margin-top: .4rem; }
+  .body li + li { margin-top: .95rem; }
+  li button, li a.button, .body > button, .body > a.button { margin-top: .55rem; padding: .4rem .9rem .75rem; font-size: 1.125rem; }
   li a.button, .body > a.button { width: fit-content; }
-  .copyable { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-top: .4rem; }
+  .copyable { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin-top: .55rem; }
   .copyable button, .copyable a.button { margin: 0; }
-  code, button.name { padding: .1rem .35rem; border-radius: 4px; background: var(--quiet); font: 400 .9375rem/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
-  li button.name { display: inline; margin: 0; box-shadow: inset 0 0 0 1px var(--edge); }
+  code, li button.name { padding: .2rem .45rem; border-radius: 3px; background: var(--code); color: var(--paper); font: 400 .9375rem/1.45 ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+  .copyable code { text-wrap: balance; }
+  li button.name { display: inline; margin: 0; border: 0; box-shadow: none; }
+  li button.name:hover { background: #36443a; }
   button.name::after { content: " ⧉"; }
-  .checks { margin: 1rem 0 0; padding: .6rem .9rem .7rem; border-radius: 6px; background: var(--quiet); list-style: none; }
+  .checks { margin: 1.25rem 0 0; border: 2px solid var(--ink); border-radius: 8px; padding: .75rem .85rem; background: var(--paper); list-style: none; }
   .checks:empty { display: none; }
-  .checks li { margin-top: .35rem; padding-left: 1.6rem; text-indent: -1.6rem; }
+  .body .checks li { margin: 0; padding-left: 1.6rem; text-indent: -1.6rem; }
+  .body .checks li + li { margin-top: .35rem; }
   .checks li::before { content: "○"; display: inline-block; width: 1.6rem; text-indent: 0; }
-  .checks li[data-s="ok"] { color: var(--sign); font-weight: 600; }
+  .checks li[data-s="ok"] { color: var(--pine); font-weight: 600; }
   .checks li[data-s="ok"]::before { content: "✓"; }
-  .checks li[data-s="bad"] { color: #8a2b1b; font-weight: 600; }
+  .checks li[data-s="bad"] { color: var(--rust); font-weight: 600; }
   .checks li[data-s="bad"]::before { content: "!"; }
+  @media (max-width: 34rem) { .body { padding-left: 0; } }
 </style>
 </head>
 <body>
 <main>
-  <h1 data-t>Set up your panel</h1>
+  <header class="dial">
+    <div class="glass">
+      <h1 data-t>Set up your panel</h1>
+      <ul class="scale" id="scale" aria-hidden="true"><li>Step 1</li><li>Step 2</li><li>Step 3</li><li>Step 4</li></ul>
+    </div>
+  </header>
   <p data-t>Four steps. This page tests each one against the real services, and never shows the values you saved.</p>
-  <div class="bar"><p id="progress" role="status"></p><button class="quiet" id="check" type="button" data-t>Check again</button></div>
-  <div class="where">
+  <div class="bar"><p id="progress" role="status" data-t>Checking</p><button class="quiet" id="check" type="button" data-t>Check again</button><a class="button" id="login" href="/login?setup" hidden data-t>Sign in with Discord</a></div>
+  <div class="card where">
     <p data-t>Save every value in Cloudflare: <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages</a>, your Worker, <b>Settings</b>, <b>Variables and Secrets</b>, <b>Add</b>. Use the type <b>Secret</b> and the exact name shown here, then press <b>Deploy</b>.</p>
   </div>
-  <a class="button" id="login" href="/login?setup" hidden style="margin-top:1rem" data-t>Sign in with Discord</a>
 
-  <details data-checks="bot secret redirect admin commands">
-    <summary><span class="mile">1</span><span data-t>Create the Discord bot and sign in</span></summary>
+  <details class="card" data-checks="bot secret redirect admin commands">
+    <summary><span class="lamp">1</span><span data-t>Create the Discord bot and sign in</span></summary>
     <div class="body">
       <ol>
         <li data-t>In the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a>, create a new application. Do not reuse one that already runs another bot. The account that owns it becomes the panel's admin.</li>
@@ -84,8 +86,8 @@
     </div>
   </details>
 
-  <details data-checks="oci">
-    <summary><span class="mile">2</span><span data-t>Let the panel start your VM</span></summary>
+  <details class="card" data-checks="oci">
+    <summary><span class="lamp">2</span><span data-t>Let the panel start your VM</span></summary>
     <div class="body">
       <p data-t>Oracle bills a paid VM for every hour it is on, and everyone you allow in step 4 can start it. Set a budget alert in Oracle Cloud if that worries you.</p>
       <ol>
@@ -103,8 +105,8 @@
     </div>
   </details>
 
-  <details data-checks="watcher">
-    <summary><span class="mile">3</span><span data-t>Count players on the VM</span></summary>
+  <details class="card" data-checks="watcher">
+    <summary><span class="lamp">3</span><span data-t>Count players on the VM</span></summary>
     <div class="body">
       <ol>
         <li><span data-t>Create a token for the watcher. Save it in Cloudflare as <button class="name" type="button">WATCH_TOKEN</button>.</span>
@@ -117,8 +119,8 @@
     </div>
   </details>
 
-  <details data-checks="invited rooms">
-    <summary><span class="mile">4</span><span data-t>Invite the bot and choose a room</span></summary>
+  <details class="card" data-checks="invited rooms">
+    <summary><span class="lamp">4</span><span data-t>Invite the bot and choose a room</span></summary>
     <div class="body">
       <ol>
         <li><span data-t>Invite the bot to your Discord server. You need the Manage Server permission there.</span>
@@ -132,9 +134,5 @@
 </main>
 <footer><a href="/" data-t>Server status</a> <a href="/admin" data-t>Panel settings</a> <button class="link" id="lang" type="button"></button></footer>
 
-<script src="/site.js"></script>
-<script src="/th.js"></script>
-<script src="/i18n.js"></script>
-<script src="/setup.js"></script>
 </body>
 </html>

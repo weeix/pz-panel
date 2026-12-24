@@ -44,6 +44,8 @@ const RESULTS = {
 };
 const steps = [...document.querySelectorAll("details")];
 let next; // the first step that is not done
+let chosen = false; // someone opened a step, so opening another one could move it away from them
+for (const step of steps) step.firstElementChild.onclick = () => (chosen ||= !step.open);
 
 // A link without an address cannot be pressed.
 function link(id, href) {
@@ -71,23 +73,26 @@ function show({ checks, user, invite, seenAt }) {
   link("invite", invite);
   if (checks.oci === "ok") window.onbeforeunload = null; // the key pair is saved, so the tab may close
   const left = steps.filter((s) => s.dataset.lit !== "true");
-  if (left[0] && left[0] !== next) left[0].open = true;
+  if (left[0] && left[0] !== next && !chosen) left[0].open = true;
   next = left[0];
-  $("progress").textContent = next
-    ? [
-        user && t("Signed in as {0}", user),
-        t("{0} of 4 steps done", 4 - left.length),
-        t("Next: {0}", [...next.querySelector("summary").children].map((e) => e.textContent).join(". ")),
-      ].filter(Boolean).join("\n")
-    : t("Everything works. Type /pz status in Discord to try it");
+  for (const step of steps) step.ariaCurrent = step === next ? "step" : null;
+  $("scale").style.setProperty("--at", (steps.indexOf(next ?? steps.at(-1)) + 0.5) / steps.length);
+  $("progress").textContent = [
+    user && t("Signed in as {0}", user),
+    t("{0} of 4 steps done", 4 - left.length),
+    next
+      ? t("Next: {0}", [...next.querySelector("summary").children].map((e) => e.textContent).join(". "))
+      : t("Everything works. Type /pz status in Discord to try it"),
+  ].filter(Boolean).join("\n");
 }
 
 async function check() {
   $("check").disabled = true;
-  $("progress").textContent = t("Checking");
+  $("check").textContent = t("Checking"); // the last result stays up meanwhile
   try {
     const res = await fetch("/api/setup");
     $("login").hidden = res.status !== 401;
+    $("check").hidden = res.status === 401;
     if (res.status === 401) {
       link("signin", "/login?setup");
       $("progress").textContent = t("This panel has an admin. Sign in with that account to see the checks");
@@ -98,6 +103,7 @@ async function check() {
   } catch {
     $("progress").textContent = t("The checks did not run. Try again");
   }
+  $("check").textContent = t("Check again");
   $("check").disabled = false;
 }
 

@@ -6,18 +6,21 @@
 <title>Panel settings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=IBM+Plex+Sans+Thai:wght@400;600&family=Noto+Sans+Thai:wdth,wght@75,700&display=swap">
 <link rel="stylesheet" href="/style.css">
+<!-- Before the first paint, so the page does not change language in front of the reader. -->
+<script defer blocking="render" src="/site.js"></script>
+<script defer blocking="render" src="/th.js"></script>
+<script defer blocking="render" src="/i18n.js"></script>
+<script defer blocking="render" src="/admin.js"></script>
 <style>
-  main { width: min(100%, 38rem); }
-  h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; }
-  h2 { margin: 0; font-size: 1.1875rem; line-height: 1.4; overflow-wrap: anywhere; }
+  html { scrollbar-gutter: stable; }
+  h2 { margin: 0; overflow-wrap: anywhere; }
   p { margin: .25rem 0 0; }
-  section, details { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--field); }
-  summary { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; cursor: pointer; list-style: none; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; grid-area: 1 / 2; font-size: 1.5rem; line-height: 1; }
-  details[open] summary::after { content: "−"; }
+  #intro { margin-top: 1rem; }
+  section, details { padding-bottom: 1rem; }
+  summary { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; }
+  summary::after { grid-area: 1 / 2 / 3; }
   .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1rem; margin-top: .75rem; }
   label { display: block; font-weight: 600; }
   select, input {
@@ -25,31 +28,38 @@
     width: 100%;
     height: 3rem;
     margin-top: .25rem;
-    padding: .65rem .75rem;
-    border: 1px solid var(--edge);
-    border-radius: 6px;
-    background: #fff;
+    padding: 0 .75rem;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: var(--paper);
     color: var(--ink);
     font: 400 1.0625rem/1.4 "IBM Plex Sans Thai", sans-serif;
   }
+  /* Until the settings arrive, the form is there but empty, and the radio is longer than the screen as it will be. */
+  main:has(#game[inert]:not([hidden])) { min-height: calc(100svh + 7rem); }
+  #game[inert], #loading { opacity: .6; }
+  #game[inert] :is(input, select), #game[inert] ::placeholder { background: var(--face); color: transparent; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-  .use[data-on="true"] { color: var(--sign); font-weight: 600; }
-  .remove { padding-inline: .5rem; background: none; color: #8a2b1b; text-decoration: underline; text-underline-offset: .2em; }
+  .use { font: 400 1.0625rem/1.5 "IBM Plex Sans Thai", sans-serif; }
+  .use[data-on="true"] { color: var(--pine); font-weight: 600; }
+  .remove, .remove:hover { border-color: transparent; padding-inline: .5rem; background: none; box-shadow: none; color: var(--rust); text-decoration: underline; text-underline-offset: .2em; }
+  #warning { margin-top: 1rem; border: 2px solid var(--ink); border-radius: 8px; padding: .75rem .85rem; background: var(--paper); color: var(--rust); font-weight: 600; }
   .note:empty { display: none; }
   .note { margin-top: .75rem; font-weight: 600; }
+  @media (max-width: 34rem) { #intro { min-height: 3.2em; } }
 </style>
 </head>
 <body>
 <main>
-  <h1 data-t>Panel settings</h1>
+  <header class="dial"><div class="glass"><h1 data-t>Panel settings</h1></div></header>
   <p id="intro" role="status" data-t>Loading</p>
   <a class="button" id="login" href="/login?admin" hidden style="margin-top:1rem" data-t>Sign in with Discord</a>
 
-  <form id="game" hidden>
-    <section>
+  <form id="game" inert>
+    <section class="card">
       <h2 data-t>Game server</h2>
       <div class="fields">
-        <label><span data-t>Name on the sign</span><input name="name" maxlength="60" required></label>
+        <label><span data-t>Name on the radio</span><input name="name" maxlength="60" required></label>
         <label><span data-t>Address players join</span><input name="host" maxlength="253" pattern="[A-Za-z0-9_.:\-]*" placeholder="203.0.113.10" spellcheck="false" autocapitalize="off"></label>
         <label><span data-t>Port</span><input name="port" type="number" min="1" max="65535" required></label>
         <label><span data-t>Language of Discord messages</span><select name="lang"><option value="en">English</option><option value="th">ไทย</option></select></label>
@@ -62,7 +72,8 @@
   </form>
 
   <div id="servers"></div>
-  <section id="invite" hidden>
+  <section class="card" id="loading"><h2 data-t>Loading</h2></section>
+  <section class="card" id="invite" hidden>
     <h2 data-t>Add the bot to a Discord server</h2>
     <p data-t>Invite it yourself, or send the link to someone with the Manage Server permission there. The server appears here when you come back to this page.</p>
     <div class="actions"><a class="button" id="add" target="_blank" rel="noopener" data-t>Invite the bot</a> <button class="quiet" id="copy" type="button" data-t>Copy invite link</button></div>
@@ -71,24 +82,20 @@
 <footer><a href="/" data-t>Server status</a> <a href="/setup" data-t>Setup checks</a> <button class="link" id="lang" type="button"></button></footer>
 
 <template id="row">
-  <details>
+  <details class="card">
     <summary><h2></h2><span class="use"></span></summary>
-    <div class="fields" hidden>
-      <label><span data-t>Room for notices</span><select name="channelId"></select></label>
-      <label><span data-t>Who can start the server</span><select name="roleId"></select></label>
+    <div class="fields">
+      <label><span data-t>Room for notices</span><select name="channelId" disabled></select></label>
+      <label><span data-t>Who can start the server</span><select name="roleId" disabled></select></label>
     </div>
     <div class="actions">
-      <button class="save" type="button" hidden data-t>Save</button>
-      <button class="quiet test" type="button" hidden data-t>Send a test message</button>
+      <button class="save" type="button" data-t>Save</button>
+      <button class="quiet test" type="button" data-t>Send a test message</button>
       <button class="remove" type="button" data-t>Stop using this server</button>
     </div>
     <p class="note" role="status"></p>
   </details>
 </template>
 
-<script src="/site.js"></script>
-<script src="/th.js"></script>
-<script src="/i18n.js"></script>
-<script src="/admin.js"></script>
 </body>
 </html>
