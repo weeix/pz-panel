@@ -46,18 +46,31 @@ function fill(select, options, value, blank) {
 
 function row(server) {
   const el = $("row").content.firstElementChild.cloneNode(true);
-  const [title, use, note] = ["h2", ".use", ".note"].map((q) => el.querySelector(q));
+  const [title, use, fields, note] = ["h2", ".use", ".fields", ".note"].map((q) => el.querySelector(q));
   const [save, test, remove] = [".save", ".test", ".remove"].map((q) => el.querySelector(q));
   const [room, role] = el.querySelectorAll("select");
   let saved = server.channelId ? { channelId: server.channelId, roleId: server.roleId } : null;
   title.textContent = server.name ?? t("Server {0}", server.id);
 
-  if (server.name) {
-    fill(room, server.channels.map((c) => ({ id: c.id, label: "#" + c.name })), saved?.channelId, t("Choose a room"));
-    fill(role, server.roles.map((r) => ({ id: r.id, label: r.id === server.id ? t("Everyone in the server") : r.name })), saved?.roleId, t("Choose a role"));
-  } else {
-    el.querySelector(".fields").hidden = save.hidden = test.hidden = true;
+  async function load() {
+    if (!el.open) return;
+    el.ontoggle = null; // loading again would undo choices that are not saved yet
+    note.textContent = t("Loading");
+    try {
+      const res = await fetch("/api/admin/server?id=" + server.id);
+      if (!res.ok) throw new Error(res.status);
+      const { channels, roles } = await res.json();
+      fill(room, channels.map((c) => ({ id: c.id, label: "#" + c.name })), saved?.channelId, t("Choose a room"));
+      fill(role, roles.map((r) => ({ id: r.id, label: r.id === server.id ? t("Everyone in the server") : r.name })), saved?.roleId, t("Choose a role"));
+      fields.hidden = save.hidden = test.hidden = false;
+      note.textContent = "";
+      update();
+    } catch {
+      note.textContent = t("The rooms and roles did not load. Close this server and open it again");
+      el.ontoggle = load;
+    }
   }
+  if (server.name) el.ontoggle = load;
 
   function update() {
     const changed = room.value !== (saved?.channelId ?? "") || role.value !== (saved?.roleId ?? "");
@@ -111,6 +124,7 @@ function list(servers) {
     if (shown) old.replaceWith(el);
     else $("servers").append(el);
     rows.set(server.id, el);
+    el.open = !!server.channelId || servers.length === 1;
   }
   // Until the bot is in a server, inviting it is the first thing to do.
   if (servers.length) $("servers").after($("invite"));

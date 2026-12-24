@@ -60,6 +60,7 @@ const TH = {
   "Your session has ended. Reload this page and sign in again": "หมดเวลาเข้าสู่ระบบ โหลดหน้านี้ใหม่แล้วเข้าสู่ระบบอีกครั้ง",
   "That did not work. Try again": "ทำไม่สำเร็จ ลองอีกครั้ง",
   "Server {0}": "เซิร์ฟเวอร์ {0}",
+  "The rooms and roles did not load. Close this server and open it again": "โหลดห้องกับ role ไม่ได้ ลองปิดแล้วเปิดเซิร์ฟเวอร์นี้ใหม่",
   "Choose a room": "เลือกห้อง",
   "Everyone in the server": "ทุกคนในเซิร์ฟเวอร์",
   "Choose a role": "เลือก role",

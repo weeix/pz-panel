@@ -13,19 +13,13 @@ async function choices(env, id) {
   };
 }
 
-// Anyone can invite a public bot, and each server costs two of the 50 requests that Cloudflare's free plan allows.
-// shortcut: servers in use come first and only 20 are shown, add paging if someone needs more.
-const SHOWN = 20;
-
+// Names only. Strangers can add the bot to many servers, and fetching every server's rooms
+// here would pass the 50 requests that Cloudflare's free plan allows.
 async function list(env, saved) {
   const guilds = await asBot(env, "/users/@me/guilds");
   const left = Object.keys(saved).filter((id) => !guilds.some((g) => g.id === id));
-  const shown = guilds.toSorted((a, b) => (b.id in saved) - (a.id in saved)).slice(0, SHOWN);
-  const none = (e) => (console.error(e), { channels: [], roles: [] });
-  return Promise.all([
-    ...shown.map(async ({ id, name }) => ({ id, name, ...(await choices(env, id).catch(none)), ...saved[id] })),
-    ...left.map((id) => ({ id, name: null, ...saved[id] })),
-  ]);
+  const servers = [...guilds, ...left.map((id) => ({ id, name: null }))].map(({ id, name }) => ({ id, name, ...saved[id] }));
+  return servers.sort((a, b) => (b.id in saved) - (a.id in saved));
 }
 
 // Only accept a server the bot is in, and a room and role that belong to that server.
@@ -47,6 +41,10 @@ export async function admin(route, request, env, panel) {
   if (route === "GET /api/admin") {
     const invite = inviteUrl((await getApp(env)).id);
     return Response.json({ invite, settings: await panel.settings(), servers: await list(env, await panel.servers()) });
+  }
+  if (route === "GET /api/admin/server") {
+    const id = new URL(request.url).searchParams.get("id");
+    return /^\d+$/.test(id) ? Response.json(await choices(env, id)) : invalid();
   }
   const { id, channelId, roleId, ...body } = await request.json();
   if (route === "POST /api/admin/settings") {

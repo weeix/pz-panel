@@ -89,11 +89,11 @@ When the game does not answer, the panel treats the player count as unknown, not
 - The key pair is made in your browser. The private half goes only where you paste it.
 - The admin is the owner of the Discord application. For an application owned by a team, it is the team's owner.
 - Someone who loses the role or leaves the Discord server can no longer start the VM. On the web page they can still see the status until their sign-in ends, at most 24 hours later. Choosing another role for that Discord server ends it at once.
-- Anyone can find the bot's invite link and add it to their own Discord server, but it does nothing there until you set that server up on `/admin`. If only you add the bot, turn off **Public Bot** on the application's **Bot** page.
+- Anyone can find the bot's invite link and add it to their own Discord server, but it does nothing there until you set that server up on `/admin`. If only you add the bot, you can prevent this in the Discord Developer Portal: set **Install Link** to **None** on the **Installation** page, then turn off **Public Bot** on the **Bot** page.
 
 ## Change the address
 
-To use your own domain, add it to the Worker in Cloudflare under **Settings**, **Domains & Routes**, and turn on **Always Use HTTPS** for the domain under **SSL/TLS**, **Edge Certificates**. Then open `/setup` at the new address, add the new redirect from step 1, sign in, and press **Connect /pz to this panel**. Run the command from step 3 again.
+To use your own domain, add it to the Worker in Cloudflare under **Settings**, **Domains & Routes**, and turn on **Always Use HTTPS** for the domain under **SSL/TLS**, **Edge Certificates**. That setting covers every subdomain, so first check that nothing else on the domain still needs `http://`. Then open `/setup` at the new address, add the new redirect from step 1, sign in, and press **Connect /pz to this panel**. Run the command from step 3 again.
 
 ## Update
 
