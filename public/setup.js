@@ -1,6 +1,5 @@
 document.title = t("Set up your panel");
 const STACK = "https://github.com/weeix/pz-panel/releases/latest/download/pz-panel-oci.zip";
-// "missing" means not done yet; every other text except "ok" is a problem to fix.
 const RESULTS = {
   bot: {
     ok: t("Discord accepts the bot token"),

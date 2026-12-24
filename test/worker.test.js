@@ -130,7 +130,6 @@ async function worker(t, bindings = ENV) {
     const res = await w.go("/api/setup", { headers: { cookie } });
     return res.status === 200 ? (await res.json()).checks : res.status;
   };
-  // Pretend the last heartbeats said the server was empty since `minutes` ago.
   w.emptyFor = (minutes) => {
     const now = Date.now();
     return w.go("/seed", { method: "POST", body: JSON.stringify({ online: true, players: 0, seenAt: now - MIN, emptySince: now - minutes * MIN }) });
