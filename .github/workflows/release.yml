@@ -3,13 +3,16 @@ name: release
 on:
   push:
     tags: ["v*"]
-permissions:
-  contents: write
+permissions: {}
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the release
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: cd terraform && zip ../pz-panel-oci.zip main.tf schema.yaml
       - run: gh release create "$GITHUB_REF_NAME" pz-panel-oci.zip --generate-notes
         env:
