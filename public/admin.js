@@ -35,7 +35,7 @@ function game(settings) {
     });
     note.textContent = error ?? t("Saved");
   };
-  form.hidden = false;
+  form.inert = false;
 }
 
 function fill(select, options, value, blank) {
@@ -51,21 +51,25 @@ function row(server) {
   const [room, role] = el.querySelectorAll("select");
   let saved = server.channelId ? { channelId: server.channelId, roleId: server.roleId } : null;
   title.textContent = server.name ?? t("Server {0}", server.id);
+  const editable = (on) => (fields.hidden = save.hidden = test.hidden = !on);
+  editable(server.name);
+  for (const select of [room, role]) fill(select, [], "", t("Loading"));
 
   async function load() {
     if (!el.open) return;
     el.ontoggle = null; // loading again would undo choices that are not saved yet
-    note.textContent = t("Loading");
+    note.textContent = "";
+    editable(true);
     try {
       const res = await fetch("/api/admin/server?id=" + server.id);
       if (!res.ok) throw new Error(res.status);
       const { channels, roles } = await res.json();
       fill(room, channels.map((c) => ({ id: c.id, label: "#" + c.name })), saved?.channelId, t("Choose a room"));
       fill(role, roles.map((r) => ({ id: r.id, label: r.id === server.id ? t("Everyone in the server") : r.name })), saved?.roleId, t("Choose a role"));
-      fields.hidden = save.hidden = test.hidden = false;
-      note.textContent = "";
+      room.disabled = role.disabled = false;
       update();
     } catch {
+      editable(false);
       note.textContent = t("The rooms and roles did not load. Close this server and open it again");
       el.ontoggle = load;
     }
@@ -132,25 +136,31 @@ function list(servers) {
   $("add").classList.toggle("quiet", servers.length > 0);
 }
 
+// Without settings there is nothing to edit. A form that is already filled in stays.
+function stop(reason) {
+  $("intro").textContent = reason;
+  $("game").hidden = $("game").inert;
+  $("loading").hidden = true;
+}
+
 async function load() {
   const res = await fetch("/api/admin");
-  if (res.status === 401) {
-    $("login").hidden = false;
-    return ($("intro").textContent = t("Sign in with the admin's Discord account"));
-  }
-  if (res.status === 403) return ($("intro").textContent = t("This account is not the admin, so it cannot open this page"));
+  $("login").hidden = res.status !== 401;
+  if (res.status === 401) return stop(t("Sign in with the admin's Discord account"));
+  if (res.status === 403) return stop(t("This account is not the admin, so it cannot open this page"));
   if (!res.ok) throw new Error(res.status);
   const { invite, settings, servers } = await res.json();
   $("intro").textContent = servers.length
     ? t("Describe the game server, then choose a room and a role for each Discord server")
     : t("The bot is not in any Discord server yet. Invite it first");
-  if ($("game").hidden) game(settings); // not again, it would undo typing
+  if ($("game").inert) game(settings); // not again, it would undo typing
+  $("loading").hidden = true;
   list(servers);
   $("add").href = invite;
   $("invite").hidden = false;
   $("copy").onclick = () => copy($("copy"), invite);
 }
 
-load().catch(() => ($("intro").textContent = t("The settings did not load. Reload this page")));
+load().catch(() => stop(t("The settings did not load. Reload this page")));
 // Back from inviting the bot: show the new server.
 window.addEventListener("focus", () => !$("invite").hidden && load().catch(console.error));

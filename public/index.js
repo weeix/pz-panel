@@ -11,10 +11,25 @@ function say(state, detail = "") {
   $("detail").textContent = detail;
 }
 
+// The scale runs from 0 to max, with one mark per player while they fit and at most six numbers.
+function tune(players, max) {
+  let step = 1;
+  while (max % step || max / step > 5) step++;
+  const gaps = max / step;
+  $("scale").replaceChildren(...Array.from({ length: max && gaps + 1 }, (_, i) => {
+    const li = document.createElement("li");
+    li.textContent = i * step;
+    return li;
+  }));
+  $("scale").style.setProperty("--marks", max > 40 ? gaps * 5 : max || 32);
+  $("scale").style.setProperty("--at", max && Math.min(1, players / max));
+}
+
 function show(s) {
-  $("sign").dataset.lit = s.online;
+  $("radio").dataset.power = s.online ? "live" : ["STARTING", "RUNNING"].includes(s.vm) ? "warm" : "off";
   $("players").textContent = s.online ? s.players : "–";
   $("max").textContent = s.online ? t("of {0}", s.max) : "";
+  tune(s.online ? s.players : 0, s.max);
   $("address").hidden = !s.online || !s.host;
   $("host").textContent = s.host;
   $("port").textContent = s.port;
@@ -55,7 +70,10 @@ $("start").onclick = async () => {
       $("login").hidden = false;
       say(ERRORS.role);
     } else if (!res.ok) throw new Error(res.status);
-    else say((await res.json()).message);
+    else {
+      say((await res.json()).message);
+      $("radio").dataset.power = "warm";
+    }
     $("start").hidden = true;
   } catch {
     say(t("The server did not start"), t("Try again, and tell the admin if it keeps failing"));

@@ -1,48 +1,220 @@
+/* A table radio at dusk, outside an empty town. The dial shows where things stand. */
 :root {
-  --sign: #17573a;
-  --unlit: #59645d;
-  --sheet: #f6f8f3;
-  --field: #cfd8cd;
-  --ink: #1c2620;
-  --amber: #f2b632;
-  --quiet: #dfe6dc;
-  --edge: #7d8a7f;
+  --ink: #15160f;
+  --face: #d8d2bd;
+  --card: #e7e1cf;
+  --paper: #f4f0e2;
+  --lip: #aaa48d;
+  --olive: #5f684b;
+  --top: #697553;
+  --side: #434c37;
+  --amber: #f0a04a;
+  --amber-light: #ffc983;
+  --amber-lip: #a35a20;
+  --needle: #d2451e;
+  --pine: #1f4d30;
+  --rust: #84290f;
+  --code: #20291f;
+  --ground: #0b140f;
+  --heading: "Barlow Condensed", "Noto Sans Thai", sans-serif;
 }
-* { box-sizing: border-box; }
+*, ::before, ::after { box-sizing: border-box; }
+html { overflow-x: clip; background: var(--ground); }
 body {
+  isolation: isolate;
   margin: 0;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: clamp(24px, 9vh, 96px) 20px 32px;
-  background: var(--field);
+  padding-top: 64px;
+  background: linear-gradient(#14241b, #34533f);
   color: var(--ink);
   font: 400 1.0625rem/1.6 "IBM Plex Sans Thai", sans-serif;
 }
+h1, h2, summary { font-family: var(--heading); font-weight: 600; }
+h2, summary { font-size: 1.375rem; line-height: 1.27; }
+a { color: var(--pine); }
+b { font-weight: 600; }
+
+/* The cabinet. Its top and left side are copies of its shape, stepped back: ::before is the side with the outline, ::after the top. */
 main {
-  width: min(100%, 30rem);
-  padding: 1.25rem;
-  border-radius: 6px;
-  background: var(--sheet);
+  position: relative;
+  left: 7px;
+  width: min(100% - 34px, 49rem);
+  margin-bottom: auto; /* only downward, so the radio stays put when its contents grow */
+  border: 4px solid var(--ink);
+  border-radius: 28px;
+  padding: 11px 19px 23px 15px;
+  background: var(--face);
+  box-shadow: inset -5px -5px 0 var(--lip), inset 3px 3px 0 #efe9da;
 }
+main::before, main::after {
+  --depth: -2.33px -3px, -4.67px -6px, -7px -9px, -9.33px -12px, -11.67px -15px, -14px -18px;
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 24px;
+}
+main::before {
+  color: var(--side);
+  box-shadow:
+    var(--depth),
+    -2.33px -3px 0 4px var(--ink), -4.67px -6px 0 4px var(--ink), -7px -9px 0 4px var(--ink),
+    -9.33px -12px 0 4px var(--ink), -11.67px -15px 0 4px var(--ink), -14px -18px 0 4px var(--ink);
+}
+main::after {
+  color: var(--top);
+  box-shadow: var(--depth);
+  clip-path: polygon(-16.8px -22.8px, calc(100% + 10px) -22.8px, calc(100% + 10px) 31.2px, 25.2px 31.2px);
+}
+
+/* The olive plate with the lit dial. */
+.dial {
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 27px 32px 31px;
+  background:
+    url(/art/screw.svg) 7px 7px no-repeat,
+    url(/art/screw.svg) calc(100% - 7px) 7px no-repeat,
+    url(/art/screw.svg) 7px calc(100% - 7px) no-repeat,
+    url(/art/screw.svg) calc(100% - 7px) calc(100% - 7px) no-repeat,
+    var(--olive);
+  box-shadow: inset 0 3px 0 #6e795c, inset 0 -4px 0 #3f4834, 0 2px 0 var(--paper);
+}
+.glass {
+  --shine: linear-gradient(112deg, transparent 62%, #ffffff21 0 74%, transparent 0 77%, #ffffff21 0 80%, transparent 0);
+  position: relative;
+  isolation: isolate;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px 16px 10px;
+  background: var(--shine), #8b8a74;
+  box-shadow: 0 0 0 5px #3b3c34, 0 0 0 8px var(--ink), 0 0 22px 16px #f0a04a2e;
+  transition: box-shadow .6s;
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--shine), radial-gradient(farthest-corner at 50% 100%, #d8cdaa, #cf9e5a);
+  transition: opacity .6s;
+}
+h1 { margin: 0; font-size: 2rem; line-height: 1.22; overflow-wrap: anywhere; }
+
+/* --marks is the number of gaps between marks. --at is the needle, from 0 to 1. */
+.scale {
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  height: 57px;
+  margin: 10px 0 0;
+  padding: 0;
+  font: 600 1.25rem/1.2 var(--heading);
+  list-style: none;
+}
+.scale::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1px auto;
+  height: 14px;
+  border-top: 2px solid var(--ink);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 0 calc((100% - 2px) / var(--marks, 32)));
+}
+.scale li { position: relative; display: flex; justify-content: center; width: 0; padding-top: 32px; white-space: nowrap; }
+.scale li::before { content: ""; position: absolute; top: 0; width: 3px; height: 21px; background: var(--ink); }
+.scale::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: calc(var(--at, 0) * 100% - 5px);
+  width: 10px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: var(--needle);
+  transition: left .8s cubic-bezier(.3, 1.4, .5, 1);
+}
+
+/* What is going on, with its button on the right. */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: 1rem; }
+.bar > :first-child { flex: 1 1 16rem; }
+.card {
+  margin-top: .75rem;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: .8rem 1rem;
+  background: var(--card);
+  box-shadow: inset 0 2px 0 #f7f3e6;
+}
+summary { cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "+";
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--paper);
+  box-shadow: inset 0 -3px 0 var(--lip);
+  text-align: center;
+  line-height: 27px;
+}
+details[open] > summary::after { content: "−"; }
+
+/* Buttons are the radio's keys: they have a front edge and go down when pressed. */
 button, a.button {
   display: block;
-  border: 0;
-  border-radius: 6px;
-  padding: .75rem 1.25rem;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  padding: .55rem 1.2rem .9rem;
   background: var(--amber);
+  box-shadow: inset 0 3px 0 var(--amber-light), inset 0 -7px 0 var(--amber-lip);
   color: var(--ink);
-  font: 600 1.0625rem/1.4 "IBM Plex Sans Thai", sans-serif;
+  font: 600 1.1875rem/1.25 var(--heading);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
-button.quiet, a.quiet { background: var(--quiet); box-shadow: inset 0 0 0 1px var(--edge); }
-button:disabled { background: var(--quiet); box-shadow: none; color: #56615a; cursor: not-allowed; }
-a { color: var(--sign); }
+button:hover, a.button:hover { background: #f7b061; }
+button:active, a.button:active { box-shadow: inset 0 4px 0 var(--amber-lip); }
+button.quiet, a.quiet { background: var(--paper); box-shadow: inset 0 3px 0 #fffdf4, inset 0 -7px 0 var(--lip); }
+button.quiet:hover, a.quiet:hover { background: #fffdf4; }
+button.quiet:active, a.quiet:active { box-shadow: inset 0 4px 0 var(--lip); }
+button:disabled, a.button[aria-disabled="true"] { border-color: #77725f; background: #c9c3ae; box-shadow: inset 0 -7px 0 var(--lip); color: #514d3f; cursor: not-allowed; }
+button.link { border: 0; padding: 0; background: none; box-shadow: none; font: inherit; text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.25rem; margin-top: 1rem; font-size: .9375rem; }
-button.link { padding: 0; background: none; color: var(--sign); font: inherit; text-decoration: underline; }
-a.button[aria-disabled="true"] { background: var(--quiet); color: #56615a; cursor: not-allowed; }
+
+footer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 1.75rem;
+  width: 100%;
+  min-height: 82px;
+  margin-top: 98px;
+  padding: .75rem 1rem;
+  background: var(--ground);
+  font-size: .9375rem;
+}
+footer::before { content: ""; position: absolute; z-index: -2; inset: auto 0 calc(100% - 1px); height: 240px; background: url(/art/town.svg) center bottom repeat-x; }
+footer a, footer button.link { padding-block: .5rem; color: var(--face); }
+footer :focus-visible { outline-color: var(--amber-light); }
 [hidden] { display: none !important; }
+
+@media (max-width: 34rem) {
+  body { padding-top: 34px; }
+  main { padding: 8px 13px 18px 9px; }
+  .dial { padding-inline: 20px; }
+  .glass { padding-inline: 12px; }
+  .scale { font-size: 1.0625rem; }
+  .card { padding-inline: .8rem; }
+}
+@media (max-width: 22rem) { .scale { font-size: .9375rem; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
