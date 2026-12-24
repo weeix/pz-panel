@@ -1,4 +1,3 @@
-// Every English text on the pages and in the bot has a Thai version.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";

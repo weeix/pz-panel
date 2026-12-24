@@ -113,7 +113,7 @@ function row(server) {
   return el;
 }
 
-const rows = new Map(); // server ID -> its section
+const rows = new Map();
 function list(servers) {
   for (const server of servers) {
     const old = rows.get(server.id);

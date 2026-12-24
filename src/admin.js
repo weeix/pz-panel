@@ -22,7 +22,6 @@ async function list(env, saved) {
   return servers.sort((a, b) => (b.id in saved) - (a.id in saved));
 }
 
-// Only accept a server the bot is in, and a room and role that belong to that server.
 async function valid(env, { id, channelId, roleId }) {
   const guilds = await asBot(env, "/users/@me/guilds");
   if (!guilds.some((g) => g.id === id)) return false;

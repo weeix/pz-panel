@@ -1,4 +1,3 @@
-// Thai for the texts in the pages. A test checks that none is missing.
 const TH = {
   // Shared
   "Copy": "คัดลอก",

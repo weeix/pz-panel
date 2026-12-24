@@ -36,7 +36,6 @@ export class Panel extends DurableObject {
     await this.ctx.storage.put("servers", servers);
   }
 
-  // Once the admin has signed in, the setup checks are for the admin only.
   async claim() {
     await this.ctx.storage.put("claimed", true);
   }
