@@ -4,7 +4,7 @@
 
 Start your Project Zomboid server from Discord or a web page, and find out when nobody is playing, so you stop paying for an idle VM.
 
-<img src="docs/panel.png" alt="The panel's web page: a table radio named Muldraugh Nights, its dial showing 3 of 8 players, with the address and port to join" width="480">
+<img src="docs/panel.png" alt="Left, a Discord room: the bot shuts the VM down after 30 empty minutes, Robin uses /pz start the next day, and five minutes later the server is ready. Right, the panel's web page on a phone: a table radio named Muldraugh Nights, its dial showing 3 of 8 players, with the address and port to join" width="880">
 
 - `/pz status` and `/pz start` in Discord, and the same on a web page with Discord sign-in
 - Messages in your room when the server is ready, when it has been empty for 30 minutes, when the game stops answering, and when the VM is off
